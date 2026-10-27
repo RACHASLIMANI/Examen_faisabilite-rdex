@@ -14,15 +14,18 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await EasyLocalization.ensureInitialized();
 
-    await tester.pumpWidget(
-      EasyLocalization(
-        supportedLocales: const [Locale('en'),Locale('es'),Locale('fr'),Locale('ar'),],
+    await tester.pumpWidget(EasyLocalization(
+      supportedLocales: const [
+        Locale('en'),
+        Locale('es'),
+        Locale('fr'),
+        Locale('ar'),
+      ],
       path: 'assets/translations',
-        fallbackLocale: const Locale('en'),
-        saveLocale: false,
-        child: const ProviderScope(child: App()),
-      )
-    );
+      fallbackLocale: const Locale('en'),
+      saveLocale: false,
+      child: const ProviderScope(child: App()),
+    ));
 
     // Verify that our base app builds successfully.
     expect(find.byType(App), findsOneWidget);

@@ -13,7 +13,6 @@ class App extends StatelessWidget {
     return ScreenUtilWrapper(child: current);
   }
 
-
   Widget _buildMaterialApp(BuildContext context) {
     return MaterialApp.router(
       title: 'flutter_sta',

@@ -29,4 +29,3 @@ abstract class AuthRepository {
   /// Check if the user is currently authenticated natively
   FutureEither<AppUser?> checkAuthState();
 }
-

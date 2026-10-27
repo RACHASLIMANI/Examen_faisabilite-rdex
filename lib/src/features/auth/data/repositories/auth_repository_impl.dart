@@ -9,12 +9,12 @@ import 'package:flutter_sta/src/features/auth/data/models/user_model.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl({AuthRemoteDataSource? remoteDataSource})
-      : _remoteDataSource =
-            remoteDataSource ?? AuthRemoteDataSourceImpl();
+      : _remoteDataSource = remoteDataSource ?? AuthRemoteDataSourceImpl();
 
   final AuthRemoteDataSource _remoteDataSource;
 
-  AppUser _toUser(Map<String, dynamic> userData, {String? fallbackEmail, String? fallbackName}) {
+  AppUser _toUser(Map<String, dynamic> userData,
+      {String? fallbackEmail, String? fallbackName}) {
     final model = UserModel.fromJson(userData);
     final entity = model.toEntity();
     if (fallbackEmail == null && fallbackName == null) return entity;
@@ -39,7 +39,8 @@ class AuthRepositoryImpl implements AuthRepository {
     required String email,
     required String password,
   }) async {
-    final result = await _remoteDataSource.login(email: email, password: password);
+    final result =
+        await _remoteDataSource.login(email: email, password: password);
 
     return result.flatMap((userData) {
       if (userData == null) {

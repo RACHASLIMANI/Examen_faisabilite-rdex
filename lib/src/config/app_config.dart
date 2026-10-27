@@ -5,9 +5,7 @@ class AppConfig {
 
   static String get baseUrl => _getBaseUrl();
 
-  static Future<void> init() async {
-
-  }
+  static Future<void> init() async {}
 
   static String _getBaseUrl() {
     return dotenv.get('API_BASE_URL', fallback: 'https://api.example.com');

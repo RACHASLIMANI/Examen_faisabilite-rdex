@@ -13,25 +13,22 @@ class OnboardingPage extends HookWidget {
     final currentIndex = useState(0);
 
     final List<Map<String, dynamic>> onboardingData = useMemoized(() => [
-      {
-        'title': 'onboarding.onboarding_title_1'.tr(),
-        'subtitle':
-            'onboarding.onboarding_subtitle_1'.tr(),
-        'pageWidget': const FlutterLogo(size: 200),
-      },
-      {
-        'title': 'onboarding.onboarding_title_2'.tr(),
-        'subtitle':
-            'onboarding.onboarding_subtitle_2'.tr(),
-        'pageWidget': const FlutterLogo(size: 200),
-      },
-      {
-        'title': 'onboarding.onboarding_title_3'.tr(),
-        'subtitle':
-            'onboarding.onboarding_subtitle_3'.tr(),
-        'pageWidget': const FlutterLogo(size: 200),
-      },
-    ]);
+          {
+            'title': 'onboarding.onboarding_title_1'.tr(),
+            'subtitle': 'onboarding.onboarding_subtitle_1'.tr(),
+            'pageWidget': const FlutterLogo(size: 200),
+          },
+          {
+            'title': 'onboarding.onboarding_title_2'.tr(),
+            'subtitle': 'onboarding.onboarding_subtitle_2'.tr(),
+            'pageWidget': const FlutterLogo(size: 200),
+          },
+          {
+            'title': 'onboarding.onboarding_title_3'.tr(),
+            'subtitle': 'onboarding.onboarding_subtitle_3'.tr(),
+            'pageWidget': const FlutterLogo(size: 200),
+          },
+        ]);
 
     void onGetStarted() {
       // Navigate back or to home. For template purpose:
@@ -49,7 +46,7 @@ class OnboardingPage extends HookWidget {
       onGetStarted: onGetStarted,
     );
   }
-  }
+}
 
 class _OnboardingView extends StatelessWidget {
   const _OnboardingView({
@@ -93,7 +90,7 @@ class _OnboardingView extends StatelessWidget {
                   fontSize: 22.sp,
                 ),
               ),
-              ),
+            ),
 
             // PageView
             Expanded(
@@ -110,18 +107,18 @@ class _OnboardingView extends StatelessWidget {
                           child: Padding(
                             padding: EdgeInsets.symmetric(
                               horizontal: AppSpacing.lg.w,
-                              ),
+                            ),
                             child:
                                 onboardingData[index]['pageWidget'] as Widget,
                           ),
-                          ),
+                        ),
                       ),
 
                       // Text Section
                       Padding(
                         padding: EdgeInsets.symmetric(
                           horizontal: AppSpacing.xl.w,
-                          ),
+                        ),
                         child: Column(
                           children: [
                             Text(
@@ -133,7 +130,7 @@ class _OnboardingView extends StatelessWidget {
                                 height: 1.2,
                                 fontSize: 24.sp,
                               ),
-                              ),
+                            ),
                             SizedBox(height: AppSpacing.md.h),
                             Text(
                               onboardingData[index]['subtitle'] as String,
@@ -143,26 +140,25 @@ class _OnboardingView extends StatelessWidget {
                                 height: 1.5,
                                 fontSize: 14.sp,
                               ),
-                              ),
+                            ),
                           ],
-                          ),
+                        ),
                       ),
                       SizedBox(height: 40.h),
                     ],
                   );
                 },
               ),
-              ),
+            ),
 
             // Bottom Section: Dots and Button
             Padding(
               padding: EdgeInsets.all(AppSpacing.xl.w),
               child: Column(
                 children: [
-                   SizedBox(height: AppSpacing.xl),
+                  SizedBox(height: AppSpacing.xl),
                   // Get Started Button
-                  AppButton
-(
+                  AppButton(
                     label: 'shared.get_started'.tr(),
                     onPressed: onGetStarted,
                     variant: ButtonVariant.primary,
@@ -171,10 +167,10 @@ class _OnboardingView extends StatelessWidget {
                   SizedBox(height: AppSpacing.md),
                 ],
               ),
-              ),
+            ),
           ],
         ),
-        ),
+      ),
     );
   }
-  }
+}

@@ -21,7 +21,7 @@ class ForgotPasswordScreen extends HookConsumerWidget {
 
       ref.read(authControllerProvider.notifier).forgotPassword(
             context: context,
-        email: emailController.text,
+            email: emailController.text,
           );
     }
 
@@ -34,7 +34,7 @@ class ForgotPasswordScreen extends HookConsumerWidget {
       tt: tt,
     );
   }
-  }
+}
 
 class _ForgotPasswordView extends StatelessWidget {
   const _ForgotPasswordView({
@@ -81,8 +81,7 @@ class _ForgotPasswordView extends StatelessWidget {
                   key: formKey,
                   child: Column(
                     children: [
-                      AppTextField
-(
+                      AppTextField(
                         controller: emailController,
                         enabled: !isLoading,
                         keyboardType: TextInputType.emailAddress,
@@ -99,8 +98,7 @@ class _ForgotPasswordView extends StatelessWidget {
                         },
                       ),
                       SizedBox(height: AppSpacing.lg.h),
-                      AppButton
-(
+                      AppButton(
                         label: 'Send Reset Link',
                         isLoading: isLoading,
                         onPressed: isLoading ? null : onForgotPassword,
@@ -108,7 +106,7 @@ class _ForgotPasswordView extends StatelessWidget {
                         isFullWidth: false,
                       ),
                     ],
-                    ),
+                  ),
                 ),
                 SizedBox(height: AppSpacing.xxxl.h),
                 TextButton(
@@ -119,14 +117,14 @@ class _ForgotPasswordView extends StatelessWidget {
                       color: cs.primary,
                       fontWeight: FontWeight.bold,
                     ),
-                    ),
+                  ),
                 ),
                 SizedBox(height: AppSpacing.xl.h),
               ],
             ),
-            ),
+          ),
         ),
       ),
     );
   }
-  }
+}

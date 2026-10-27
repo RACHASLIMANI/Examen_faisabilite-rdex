@@ -87,7 +87,7 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
       onInfoContainer: Color.lerp(onInfoContainer, other.onInfoContainer, t),
     );
   }
-  }
+}
 
 /// Helper class to define the actual color palettes
 class AppPalettes {
@@ -122,7 +122,7 @@ class AppPalettes {
     infoContainer: Color(0xFF0277BD),
     onInfoContainer: Color(0xFFE1F5FE),
   );
-  }
+}
 
 /// Access semantic colors via `context.appColors` from `context_extension.dart`.
 /// Example: `context.appColors.success`

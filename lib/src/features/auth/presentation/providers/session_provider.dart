@@ -48,7 +48,8 @@ final authStateStreamProvider = StreamProvider<AppUser?>((ref) {
 });
 
 /// Provides the current session state
-final sessionProvider = StateNotifierProvider<SessionNotifier, SessionState>((ref) {
+final sessionProvider =
+    StateNotifierProvider<SessionNotifier, SessionState>((ref) {
   final repo = ref.read(authRepositoryProvider);
   return SessionNotifier(repository: repo);
 });

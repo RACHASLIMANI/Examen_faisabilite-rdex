@@ -25,10 +25,10 @@ class SignupScreen extends HookConsumerWidget {
       if (!(formKey.currentState?.validate() ?? false)) return;
 
       ref.read(authControllerProvider.notifier).signUp(
-        context: context, 
-        name: nameController.text,
-        email: emailController.text, 
-        password: passwordController.text,
+            context: context,
+            name: nameController.text,
+            email: emailController.text,
+            password: passwordController.text,
           );
     }
 
@@ -42,13 +42,14 @@ class SignupScreen extends HookConsumerWidget {
       obscureConfirmPassword: obscureConfirmPassword.value,
       isLoading: isLoading,
       onToggleObscure: () => obscurePassword.value = !obscurePassword.value,
-      onToggleConfirmObscure: () => obscureConfirmPassword.value = !obscureConfirmPassword.value,
+      onToggleConfirmObscure: () =>
+          obscureConfirmPassword.value = !obscureConfirmPassword.value,
       onSignup: handleSignup,
       cs: cs,
       tt: tt,
     );
   }
-  }
+}
 
 class _SignupView extends StatelessWidget {
   const _SignupView({
@@ -108,8 +109,7 @@ class _SignupView extends StatelessWidget {
                   key: formKey,
                   child: Column(
                     children: [
-                      AppTextField
-(
+                      AppTextField(
                         controller: nameController,
                         enabled: !isLoading,
                         label: 'auth.name'.tr(),
@@ -122,8 +122,7 @@ class _SignupView extends StatelessWidget {
                         },
                       ),
                       SizedBox(height: AppSpacing.md.h),
-                      AppTextField
-(
+                      AppTextField(
                         controller: emailController,
                         enabled: !isLoading,
                         label: 'auth.email'.tr(),
@@ -139,8 +138,7 @@ class _SignupView extends StatelessWidget {
                         },
                       ),
                       SizedBox(height: AppSpacing.md.h),
-                      AppTextField
-(
+                      AppTextField(
                         controller: passwordController,
                         enabled: !isLoading,
                         label: 'auth.password'.tr(),
@@ -151,7 +149,7 @@ class _SignupView extends StatelessWidget {
                               ? Icons.visibility_off
                               : Icons.visibility),
                           onPressed: onToggleObscure,
-                          ),
+                        ),
                         validator: (v) {
                           if (AppUtils.isBlank(v)) {
                             return 'auth.password_required'.tr();
@@ -163,8 +161,7 @@ class _SignupView extends StatelessWidget {
                         },
                       ),
                       SizedBox(height: AppSpacing.md.h),
-                      AppTextField
-(
+                      AppTextField(
                         controller: confirmPasswordController,
                         enabled: !isLoading,
                         label: 'auth.confirm_password'.tr(),
@@ -175,7 +172,7 @@ class _SignupView extends StatelessWidget {
                               ? Icons.visibility_off
                               : Icons.visibility),
                           onPressed: onToggleConfirmObscure,
-                          ),
+                        ),
                         validator: (v) {
                           if (AppUtils.isBlank(v)) {
                             return 'auth.confirm_password_required'.tr();
@@ -187,8 +184,7 @@ class _SignupView extends StatelessWidget {
                         },
                       ),
                       SizedBox(height: AppSpacing.lg.h),
-                      AppButton
-(
+                      AppButton(
                         label: 'Sign Up',
                         isLoading: isLoading,
                         onPressed: isLoading ? null : onSignup,
@@ -196,7 +192,7 @@ class _SignupView extends StatelessWidget {
                         isFullWidth: false,
                       ),
                     ],
-                    ),
+                  ),
                 ),
                 SizedBox(height: AppSpacing.xxxl.h),
                 InkWell(
@@ -215,17 +211,17 @@ class _SignupView extends StatelessWidget {
                             color: cs.primary,
                             fontWeight: FontWeight.bold,
                           ),
-                          ),
+                        ),
                       ],
                     ),
-                    ),
+                  ),
                 ),
                 SizedBox(height: AppSpacing.xl.h),
               ],
+            ),
           ),
-          ),
-          ),
+        ),
       ),
     );
   }
-  }
+}

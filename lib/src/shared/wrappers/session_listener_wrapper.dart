@@ -3,7 +3,6 @@ import 'package:flutter_sta/src/imports/packages_imports.dart';
 
 import 'package:flutter_sta/src/features/auth/presentation/providers/session_provider.dart';
 
-
 class SessionListenerWrapper extends ConsumerWidget {
   final Widget child;
   const SessionListenerWrapper({super.key, required this.child});

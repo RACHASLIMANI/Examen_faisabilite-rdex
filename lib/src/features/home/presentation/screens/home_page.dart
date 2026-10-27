@@ -3,7 +3,6 @@ import 'package:flutter_sta/src/imports/packages_imports.dart';
 
 import 'package:flutter_sta/src/features/auth/presentation/providers/session_provider.dart';
 
-
 class HomePage extends HookConsumerWidget {
   const HomePage({super.key});
 
@@ -32,7 +31,7 @@ class HomePage extends HookConsumerWidget {
                 icon: IconsaxPlusLinear.home,
                 size: 60.sp,
                 color: colorScheme.primary,
-                ),
+              ),
               SizedBox(height: AppSpacing.lg.h),
               Text(
                 user?.name ?? user?.email ?? ('home.welcome_home'.tr()),
@@ -42,20 +41,22 @@ class HomePage extends HookConsumerWidget {
                   color: colorScheme.onSurface,
                   fontSize: 28.sp,
                 ),
-                ),
-                            SizedBox(height: AppSpacing.md.h),
+              ),
+              SizedBox(height: AppSpacing.md.h),
               Text(
-                user != null && user.name != null ? user.email : ('home.home_subtitle'.tr()),
+                user != null && user.name != null
+                    ? user.email
+                    : ('home.home_subtitle'.tr()),
                 textAlign: TextAlign.center,
                 style: textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                   fontSize: 14.sp,
                 ),
-                ),
-                          ],
+              ),
+            ],
           ),
-          ),
+        ),
       ),
     );
   }
-  }
+}

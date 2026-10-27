@@ -65,10 +65,8 @@ class AppScaffold extends StatelessWidget {
             if (floatingActionButton != null)
               Positioned(
                 right: AppSpacing.lg,
-                bottom: AppSpacing.lg +
-                    (bottomNavigationBar != null
-                        ? 56.h
-                        : 0),
+                bottom:
+                    AppSpacing.lg + (bottomNavigationBar != null ? 56.h : 0),
                 child: floatingActionButton!,
               ),
             if (bottomNavigationBar != null)

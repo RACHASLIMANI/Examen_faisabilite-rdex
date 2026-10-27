@@ -22,9 +22,9 @@ class LoginScreen extends HookConsumerWidget {
       if (!(formKey.currentState?.validate() ?? false)) return;
 
       ref.read(authControllerProvider.notifier).login(
-        context: context, 
-        email: emailController.text, 
-        password: passwordController.text,
+            context: context,
+            email: emailController.text,
+            password: passwordController.text,
           );
     }
 
@@ -40,7 +40,7 @@ class LoginScreen extends HookConsumerWidget {
       tt: tt,
     );
   }
-  }
+}
 
 class _LoginView extends StatelessWidget {
   const _LoginView({
@@ -93,8 +93,7 @@ class _LoginView extends StatelessWidget {
                   key: formKey,
                   child: Column(
                     children: [
-                      AppTextField
-(
+                      AppTextField(
                         controller: emailController,
                         enabled: !isLoading,
                         label: 'auth.email'.tr(),
@@ -110,8 +109,7 @@ class _LoginView extends StatelessWidget {
                         },
                       ),
                       SizedBox(height: AppSpacing.md.h),
-                      AppTextField
-(
+                      AppTextField(
                         controller: passwordController,
                         enabled: !isLoading,
                         label: 'auth.password'.tr(),
@@ -147,12 +145,12 @@ class _LoginView extends StatelessWidget {
                                   value: true,
                                   onChanged: (value) {},
                                 ),
-                                ),
+                              ),
                               Text(
                                 'auth.remember_me'.tr(),
                                 style: tt.bodySmall
                                     ?.copyWith(color: cs.onSurfaceVariant),
-                                ),
+                              ),
                             ],
                           ),
                           TextButton(
@@ -166,14 +164,13 @@ class _LoginView extends StatelessWidget {
                               'auth.forgot_password'.tr(),
                               style: tt.bodySmall?.copyWith(
                                 color: cs.onSurfaceVariant,
-                                ),
+                              ),
                             ),
                           ),
                         ],
                       ),
                       SizedBox(height: AppSpacing.lg.h),
-                      AppButton
-(
+                      AppButton(
                         label: 'Sign In',
                         isLoading: isLoading,
                         onPressed: isLoading ? null : onLogin,
@@ -181,7 +178,7 @@ class _LoginView extends StatelessWidget {
                         isFullWidth: false,
                       ),
                     ],
-                    ),
+                  ),
                 ),
                 SizedBox(height: AppSpacing.xxxl.h),
                 Column(
@@ -201,7 +198,7 @@ class _LoginView extends StatelessWidget {
                               padding: EdgeInsets.symmetric(horizontal: 10.w),
                               shape: const RoundedRectangleBorder(
                                 borderRadius: AppBorders.button,
-                                ),
+                              ),
                             ),
                             child: SvgPicture.asset(AppAssets.googleIcon),
                           ),
@@ -216,7 +213,7 @@ class _LoginView extends StatelessWidget {
                               padding: EdgeInsets.symmetric(horizontal: 10.w),
                               shape: const RoundedRectangleBorder(
                                 borderRadius: AppBorders.button,
-                                ),
+                              ),
                             ),
                             child: SvgPicture.asset(AppAssets.facebookIcon),
                           ),
@@ -231,7 +228,7 @@ class _LoginView extends StatelessWidget {
                               padding: EdgeInsets.symmetric(horizontal: 10.w),
                               shape: const RoundedRectangleBorder(
                                 borderRadius: AppBorders.button,
-                                ),
+                              ),
                             ),
                             child: SvgPicture.asset(AppAssets.appleIcon),
                           ),
@@ -260,13 +257,13 @@ class _LoginView extends StatelessWidget {
                         ),
                       ],
                     ),
-                    ),
+                  ),
                 ),
               ],
+            ),
           ),
-          ),
-          ),
+        ),
       ),
     );
   }
-  }
+}

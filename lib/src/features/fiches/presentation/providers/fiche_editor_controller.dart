@@ -3,56 +3,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/forms/form_rules.dart';
-import '../../../../core/forms/form_schema.dart';
 import '../../domain/entities/fiche.dart';
+import 'fiche_editor_state.dart';
 import 'fiches_providers.dart';
 
-enum SaveStatus { saved, unsaved, saving, error }
-
-class FicheEditorState {
-  const FicheEditorState({
-    required this.fiche,
-    required this.schema,
-    required this.values,
-    this.sectionIndex = 0,
-    this.showErrors = false,
-    this.saveStatus = SaveStatus.saved,
-    this.lastSavedAt,
-  });
-
-  final Fiche fiche;
-  final FormSchema schema;
-  final FormValues values;
-  final int sectionIndex;
-
-  /// Errors appear only after the first validation attempt.
-  final bool showErrors;
-  final SaveStatus saveStatus;
-  final DateTime? lastSavedAt;
-
-  SectionDef get section => schema.sections[sectionIndex];
-  bool get isFirst => sectionIndex == 0;
-  bool get isLast => sectionIndex == schema.sections.length - 1;
-  bool get isComplete => FormRules.isComplete(schema, values);
-
-  FicheEditorState copyWith({
-    FormValues? values,
-    int? sectionIndex,
-    bool? showErrors,
-    SaveStatus? saveStatus,
-    DateTime? lastSavedAt,
-  }) {
-    return FicheEditorState(
-      fiche: fiche,
-      schema: schema,
-      values: values ?? this.values,
-      sectionIndex: sectionIndex ?? this.sectionIndex,
-      showErrors: showErrors ?? this.showErrors,
-      saveStatus: saveStatus ?? this.saveStatus,
-      lastSavedAt: lastSavedAt ?? this.lastSavedAt,
-    );
-  }
-}
+export 'fiche_editor_state.dart';
 
 /// Edits one fiche. Answers are autosaved shortly after each change and
 /// immediately when [flush] is called (app paused, editor closed).

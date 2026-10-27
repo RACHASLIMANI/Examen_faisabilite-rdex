@@ -1,10 +1,15 @@
+import 'package:injectable/injectable.dart';
+
 import '../../../../core/demo/demo.dart';
+import '../../../../core/di/environments.dart';
 import '../../domain/entities/engineer.dart';
 import '../../domain/repositories/auth_repository.dart';
 
 /// DEMO ONLY — accepts any non-empty credentials, keeps nothing on disk and
 /// never stores the password. Replaced by the real implementation once the
 /// authentication contract is known.
+@demo
+@LazySingleton(as: AuthRepository)
 class DemoAuthRepository implements AuthRepository {
   @override
   Future<Engineer?> restoreSession() async => null;

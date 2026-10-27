@@ -2,11 +2,16 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_sta/src/app.dart';
+import 'package:flutter_sta/src/core/config/app_environment.dart';
+import 'package:flutter_sta/src/core/config/flavor.dart';
+import 'package:flutter_sta/src/core/di/injection.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const phoneSize = Size(390, 844);
 const tabletSize = Size(1280, 800);
+
+const testEnvironment = AppEnvironment(flavor: Flavor.dev, demoMode: true);
 
 /// Pumps the whole app (router, theme, localization) at a given window size.
 Future<void> pumpApp(
@@ -18,6 +23,11 @@ Future<void> pumpApp(
   SharedPreferences.setMockInitialValues({});
   EasyLocalization.logger.enableBuildModes = [];
   await EasyLocalization.ensureInitialized();
+
+  // Fresh dependency graph per test (demo repositories are singletons).
+  await getIt.reset();
+  await configureDependencies(testEnvironment);
+  addTearDown(getIt.reset);
 
   tester.view
     ..physicalSize = size

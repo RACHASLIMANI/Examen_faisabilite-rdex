@@ -1,9 +1,14 @@
+import 'package:injectable/injectable.dart';
+
 import '../../../../core/demo/demo.dart';
+import '../../../../core/di/environments.dart';
 import '../../domain/entities/affaire.dart';
 import '../../domain/repositories/affaires_repository.dart';
 
 /// DEMO ONLY — fictitious affairs for design review. Codes are prefixed with
 /// `DEMO-` so they can never be mistaken for real dossiers.
+@demo
+@LazySingleton(as: AffairesRepository)
 class DemoAffairesRepository implements AffairesRepository {
   static final List<Affaire> _affaires = [
     _affaire('DEMO-2026-0142', 'Groupe scolaire 12 classes', 'Agence Est', 3, [

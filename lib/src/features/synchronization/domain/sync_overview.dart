@@ -1,36 +1,33 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
+
 import '../../fiches/domain/entities/fiche.dart';
 
-class SyncRunRecord {
-  const SyncRunRecord({
-    required this.finishedAt,
-    required this.sent,
-    required this.failed,
-    required this.simulated,
-  });
+part 'sync_overview.freezed.dart';
 
-  final DateTime finishedAt;
-  final int sent;
-  final int failed;
+@freezed
+abstract class SyncRunRecord with _$SyncRunRecord {
+  const factory SyncRunRecord({
+    required DateTime finishedAt,
+    required int sent,
+    required int failed,
 
-  /// True for demo runs that contacted no server.
-  final bool simulated;
+    /// True for demo runs that contacted no server.
+    required bool simulated,
+  }) = _SyncRunRecord;
 }
 
-class SyncOverview {
-  const SyncOverview({
-    required this.queue,
-    required this.isRunning,
-    required this.history,
-    this.done = 0,
-    this.total = 0,
-  });
+@freezed
+abstract class SyncOverview with _$SyncOverview {
+  const factory SyncOverview({
+    /// Fiches waiting for (or failing) upload, or currently uploading.
+    required List<Fiche> queue,
+    required bool isRunning,
+    required List<SyncRunRecord> history,
+    @Default(0) int done,
+    @Default(0) int total,
+  }) = _SyncOverview;
 
-  /// Fiches waiting for (or failing) upload, or currently uploading.
-  final List<Fiche> queue;
-  final bool isRunning;
-  final int done;
-  final int total;
-  final List<SyncRunRecord> history;
+  const SyncOverview._();
 
   int get pendingCount =>
       queue.where((f) => f.syncState != FicheSyncState.failed).length;

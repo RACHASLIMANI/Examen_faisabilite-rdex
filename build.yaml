@@ -1,0 +1,9 @@
+targets:
+  $default:
+    builders:
+      json_serializable:
+        options:
+          # Nested freezed objects serialize through their own toJson.
+          explicit_to_json: true
+          # Fail loudly on missing required keys instead of nulls.
+          checked: true

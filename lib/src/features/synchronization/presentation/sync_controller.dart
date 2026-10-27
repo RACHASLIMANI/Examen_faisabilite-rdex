@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../../core/connectivity/connectivity_controller.dart';
 import '../../../core/demo/demo.dart';
@@ -6,31 +7,16 @@ import '../../fiches/domain/entities/fiche.dart';
 import '../../fiches/presentation/providers/fiches_providers.dart';
 import '../domain/sync_overview.dart';
 
-class SyncRunState {
-  const SyncRunState({
-    this.isRunning = false,
-    this.done = 0,
-    this.total = 0,
-    this.history = const [],
-  });
+part 'sync_controller.freezed.dart';
 
-  final bool isRunning;
-  final int done;
-  final int total;
-  final List<SyncRunRecord> history;
-
-  SyncRunState copyWith({
-    bool? isRunning,
-    int? done,
-    int? total,
-    List<SyncRunRecord>? history,
-  }) =>
-      SyncRunState(
-        isRunning: isRunning ?? this.isRunning,
-        done: done ?? this.done,
-        total: total ?? this.total,
-        history: history ?? this.history,
-      );
+@freezed
+abstract class SyncRunState with _$SyncRunState {
+  const factory SyncRunState({
+    @Default(false) bool isRunning,
+    @Default(0) int done,
+    @Default(0) int total,
+    @Default(<SyncRunRecord>[]) List<SyncRunRecord> history,
+  }) = _SyncRunState;
 }
 
 /// DEMO synchronization: walks the queue item by item and marks fiches as

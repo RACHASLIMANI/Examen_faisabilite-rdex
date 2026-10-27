@@ -1,12 +1,17 @@
 import 'dart:async';
 
+import 'package:injectable/injectable.dart';
+
 import '../../../../core/demo/demo.dart';
+import '../../../../core/di/environments.dart';
 import '../../domain/entities/fiche.dart';
 import '../../domain/repositories/fiches_repository.dart';
 import 'demo_form_schema.dart';
 
 /// DEMO ONLY — in-memory fiches (lost on restart). The real implementation
 /// persists to Drift inside transactions.
+@demo
+@lazySingleton
 class DemoFichesRepository implements FichesRepository {
   DemoFichesRepository() {
     for (final fiche in _seed()) {
@@ -92,11 +97,8 @@ class DemoFichesRepository implements FichesRepository {
   void setSyncState(String localId, FicheSyncState state, {String? error}) {
     final fiche = _fiches[localId];
     if (fiche == null) return;
-    _fiches[localId] = fiche.copyWith(
-      syncState: state,
-      syncError: error,
-      clearSyncError: error == null,
-    );
+    // Freezed copyWith: passing null explicitly clears the previous error.
+    _fiches[localId] = fiche.copyWith(syncState: state, syncError: error);
     _emit();
   }
 
@@ -165,7 +167,13 @@ class DemoFichesRepository implements FichesRepository {
       'conclusion': 'Conclusion de démonstration.',
       'signature': SignatureData(
         strokes: const [
-          [(0.1, 0.6), (0.3, 0.3), (0.5, 0.7), (0.7, 0.35), (0.9, 0.55)],
+          [
+            SignaturePoint(0.1, 0.6),
+            SignaturePoint(0.3, 0.3),
+            SignaturePoint(0.5, 0.7),
+            SignaturePoint(0.7, 0.35),
+            SignaturePoint(0.9, 0.55),
+          ],
         ],
         signerName: 'Ingénieur Démo',
         signedAt: now,

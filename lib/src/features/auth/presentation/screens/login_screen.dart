@@ -2,7 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/demo/demo.dart';
+import '../../../../core/di/core_providers.dart';
 import '../../../../design_system/design_system.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../providers/session_controller.dart';
@@ -40,6 +40,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final session = ref.watch(sessionProvider);
     final loading = session.isLoading;
     final error = session.error;
+    final env = ref.watch(appEnvironmentProvider);
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
 
@@ -48,11 +49,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (kDemoMode)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: DeDemoTag('demo.tag'.tr()),
-            ),
+          Wrap(
+            spacing: DeSpace.xs,
+            children: [
+              if (!env.isProduction) DeDemoTag(env.flavor.name.toUpperCase()),
+              if (env.demoMode) DeDemoTag('demo.tag'.tr()),
+            ],
+          ),
           const SizedBox(height: DeSpace.lg),
           Text('auth.title'.tr(), style: text.headlineSmall),
           const SizedBox(height: DeSpace.xs),

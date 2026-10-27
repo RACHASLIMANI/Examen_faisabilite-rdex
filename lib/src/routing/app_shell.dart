@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/connectivity/connectivity_controller.dart';
-import '../core/demo/demo.dart';
+import '../core/di/core_providers.dart';
 import '../design_system/design_system.dart';
 import '../features/auth/presentation/providers/session_controller.dart';
 import '../features/synchronization/presentation/sync_controller.dart';
@@ -162,6 +162,7 @@ class _TopBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final engineer = ref.watch(sessionProvider).value;
+    final env = ref.watch(appEnvironmentProvider);
     final pad = context.isCompact ? DeSpace.pagePhone : DeSpace.pageWide;
     return Padding(
       padding: EdgeInsetsDirectional.fromSTEB(pad, DeSpace.sm, pad - 4, 0),
@@ -174,8 +175,17 @@ class _TopBar extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          if (kDemoMode) ...[
-            DeDemoTag('demo.tag'.tr()),
+          // Non-production / demo builds are always visibly identified.
+          // One combined tag so the bar fits phones at large text sizes.
+          if (!env.isProduction || env.demoMode) ...[
+            Flexible(
+              child: DeDemoTag(
+                [
+                  if (!env.isProduction) env.flavor.name.toUpperCase(),
+                  if (env.demoMode) 'demo.tag'.tr(),
+                ].join(' · '),
+              ),
+            ),
             const SizedBox(width: DeSpace.sm),
           ],
           const SyncIndicator(),

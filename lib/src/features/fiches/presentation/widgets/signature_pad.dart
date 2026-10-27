@@ -8,7 +8,7 @@ import '../../domain/entities/fiche.dart';
 class SignaturePainter extends CustomPainter {
   SignaturePainter(this.strokes, this.color);
 
-  final List<List<(double, double)>> strokes;
+  final List<List<SignaturePoint>> strokes;
   final Color color;
 
   @override
@@ -22,9 +22,9 @@ class SignaturePainter extends CustomPainter {
     for (final stroke in strokes) {
       if (stroke.isEmpty) continue;
       final path = Path()
-        ..moveTo(stroke.first.$1 * size.width, stroke.first.$2 * size.height);
+        ..moveTo(stroke.first.x * size.width, stroke.first.y * size.height);
       for (final p in stroke.skip(1)) {
-        path.lineTo(p.$1 * size.width, p.$2 * size.height);
+        path.lineTo(p.x * size.width, p.y * size.height);
       }
       canvas.drawPath(path, paint);
     }
@@ -55,10 +55,10 @@ class _SignatureDialog extends StatefulWidget {
 }
 
 class _SignatureDialogState extends State<_SignatureDialog> {
-  final List<List<(double, double)>> _strokes = [];
+  final List<List<SignaturePoint>> _strokes = [];
 
   void _add(Offset local, Size size, {bool start = false}) {
-    final point = (
+    final point = SignaturePoint(
       (local.dx / size.width).clamp(0.0, 1.0),
       (local.dy / size.height).clamp(0.0, 1.0),
     );

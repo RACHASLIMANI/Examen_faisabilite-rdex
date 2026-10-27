@@ -1,14 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/di/injection.dart';
 import '../../../../core/forms/form_schema.dart';
 import '../../data/demo/demo_fiches_repository.dart';
 import '../../data/demo/demo_form_schema.dart';
 import '../../domain/entities/fiche.dart';
 import '../../domain/repositories/fiches_repository.dart';
 
-/// Concrete demo instance, shared with the demo synchronization.
+/// Concrete demo instance (GetIt singleton), shared with the demo
+/// synchronization. Tests override this provider with a fresh instance.
 final demoFichesRepositoryProvider = Provider<DemoFichesRepository>(
-  (ref) => DemoFichesRepository(),
+  (ref) => getIt<DemoFichesRepository>(),
 );
 
 final fichesRepositoryProvider = Provider<FichesRepository>(

@@ -246,6 +246,7 @@
     "about": "حول التطبيق",
     "app": "التطبيق",
     "version": "الإصدار",
+    "environment": "البيئة",
     "data_mode": "البيانات",
     "data_mode_demo": "عرض تجريبي (دون خادم)",
     "data_mode_live": "خادم الهيئة"

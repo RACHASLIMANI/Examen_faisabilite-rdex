@@ -1,13 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/di/injection.dart';
 import '../../../fiches/domain/entities/fiche.dart';
 import '../../../fiches/presentation/providers/fiches_providers.dart';
-import '../../data/demo/demo_affaires_repository.dart';
 import '../../domain/entities/affaire.dart';
 import '../../domain/repositories/affaires_repository.dart';
 
+/// Bridge to the GetIt composition root.
 final affairesRepositoryProvider = Provider<AffairesRepository>(
-  (ref) => DemoAffairesRepository(),
+  (ref) => getIt<AffairesRepository>(),
 );
 
 final affairesProvider = FutureProvider<List<Affaire>>(

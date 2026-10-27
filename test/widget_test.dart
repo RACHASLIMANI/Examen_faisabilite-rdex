@@ -12,6 +12,7 @@ void main() {
     await pumpApp(tester);
     expect(find.text('Connexion'), findsOneWidget);
     expect(find.text('DÉMO'), findsOneWidget);
+    expect(find.text('DEV'), findsOneWidget, reason: 'non-prod flavor tag');
   });
 
   testWidgets('login validates required fields', (tester) async {

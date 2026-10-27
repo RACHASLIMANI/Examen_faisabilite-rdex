@@ -1,14 +1,18 @@
-/// The authenticated CTC engineer.
-class Engineer {
-  const Engineer({
-    required this.matricule,
-    required this.fullName,
-    required this.structure,
-    required this.role,
-  });
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-  final String matricule;
-  final String fullName;
-  final String structure;
-  final String role;
+part 'engineer.freezed.dart';
+part 'engineer.g.dart';
+
+/// The authenticated CTC engineer.
+@freezed
+abstract class Engineer with _$Engineer {
+  const factory Engineer({
+    required String matricule,
+    required String fullName,
+    required String structure,
+    required String role,
+  }) = _Engineer;
+
+  factory Engineer.fromJson(Map<String, dynamic> json) =>
+      _$EngineerFromJson(json);
 }

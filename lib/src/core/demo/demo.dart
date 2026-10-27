@@ -1,10 +1,8 @@
 import 'dart:math';
 
-/// The app currently runs on in-memory demonstration repositories: no backend
-/// contract has been provided yet. Every demo repository lives under
-/// `features/*/data/demo/` and is replaced (via provider overrides / new
-/// implementations) once real Drift + Dio repositories exist.
-const bool kDemoMode = true;
+/// Helpers for the in-memory demonstration repositories under
+/// `features/*/data/demo/`. Whether the app runs on demo data is decided by
+/// `AppEnvironment.demoMode` (DEMO_MODE in `env/<flavor>.env`).
 
 /// Simulated I/O latency so loading states are visible during design review.
 Future<void> demoLatency([int milliseconds = 350]) =>

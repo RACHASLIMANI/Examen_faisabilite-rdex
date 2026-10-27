@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/demo/demo_auth_repository.dart';
+import '../../../../core/di/injection.dart';
 import '../../domain/entities/engineer.dart';
 import '../../domain/repositories/auth_repository.dart';
 
+/// Bridge to the GetIt composition root (implementation chosen by the
+/// injectable environment).
 final authRepositoryProvider = Provider<AuthRepository>(
-  (ref) => DemoAuthRepository(),
+  (ref) => getIt<AuthRepository>(),
 );
 
 /// Current session: `null` data means signed out.

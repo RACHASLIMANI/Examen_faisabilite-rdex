@@ -246,6 +246,7 @@
     "about": "Acerca de",
     "app": "Aplicación",
     "version": "Versión",
+    "environment": "Entorno",
     "data_mode": "Datos",
     "data_mode_demo": "Demostración (sin servidor)",
     "data_mode_live": "Servidor CTC"

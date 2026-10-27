@@ -74,12 +74,27 @@ dependencies:
 
   flutter_native_splash: ^2.4.7
 
+  # Networking
+  dio: ^5.9.0
+
+  # Dependency injection (composition root; Riverpod reads from it)
+  get_it: ^8.0.3
+  injectable: ^2.5.0
+
+  # Immutable models & JSON
+  freezed_annotation: ^3.1.0
+  json_annotation: ^4.9.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
 
   # Code Generation
+  build_runner: ^2.5.4
+  freezed: ^3.2.0
+  json_serializable: ^6.9.5
+  injectable_generator: ^2.7.0
 
 dependency_overrides:
   # Riverpod 3.x requires a newer test_api than what Flutter SDK pins.
@@ -94,6 +109,9 @@ flutter:
     - assets/images/
     - assets/icons/
     - assets/translations/
+    # Non-secret runtime configuration (flutter_dotenv). Real files are
+    # git-ignored; env/example.env documents every variable.
+    - env/
 
   # IBM Plex — SIL Open Font License 1.1 (assets/fonts/OFL.txt)
   fonts:

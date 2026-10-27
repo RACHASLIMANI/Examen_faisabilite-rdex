@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/connectivity/connectivity_controller.dart';
-import '../../../core/demo/demo.dart';
+import '../../../core/di/core_providers.dart';
 import '../../../design_system/design_system.dart';
 import '../../auth/presentation/providers/session_controller.dart';
 import '../../synchronization/presentation/sync_controller.dart';
@@ -54,6 +54,7 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final engineer = ref.watch(sessionProvider).value;
     final online = ref.watch(connectivityProvider);
+    final env = ref.watch(appEnvironmentProvider);
     final text = Theme.of(context).textTheme;
 
     return Scaffold(
@@ -105,7 +106,7 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ),
           ),
-          if (kDemoMode) ...[
+          if (env.demoMode) ...[
             const SizedBox(height: DeSpace.xxl),
             DeOverline('profile.demo_tools'.tr()),
             DeCard(
@@ -133,8 +134,13 @@ class ProfileScreen extends ConsumerWidget {
                     value: '1.0.0+1',
                     mono: true),
                 DeKeyValue(
+                  label: 'profile.environment'.tr(),
+                  value: env.flavor.name,
+                  mono: true,
+                ),
+                DeKeyValue(
                   label: 'profile.data_mode'.tr(),
-                  value: kDemoMode
+                  value: env.demoMode
                       ? 'profile.data_mode_demo'.tr()
                       : 'profile.data_mode_live'.tr(),
                 ),

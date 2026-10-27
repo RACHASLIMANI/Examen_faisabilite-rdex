@@ -153,6 +153,8 @@ class DeDemoTag extends StatelessWidget {
       ),
       child: Text(
         label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: deMono(context, size: 11, color: t.foreground),
       ),
     );

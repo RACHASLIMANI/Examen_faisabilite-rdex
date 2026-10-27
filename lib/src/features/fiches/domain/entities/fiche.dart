@@ -1,3 +1,8 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'fiche.freezed.dart';
+part 'fiche.g.dart';
+
 /// Workflow status of a fiche. The final list depends on the official
 /// validation workflow (not specified yet).
 enum FicheStatus { draft, validated }
@@ -7,125 +12,99 @@ enum FicheStatus { draft, validated }
 enum FicheSyncState { localOnly, pending, uploading, synced, failed }
 
 /// Normal fiches are attached to an affair and a site.
-class FicheContext {
-  const FicheContext({
-    required this.affaireCode,
-    required this.affaireTitle,
-    required this.siteCode,
-    required this.siteAddress,
-  });
+@freezed
+abstract class FicheContext with _$FicheContext {
+  const factory FicheContext({
+    required String affaireCode,
+    required String affaireTitle,
+    required String siteCode,
+    required String siteAddress,
+  }) = _FicheContext;
 
-  final String affaireCode;
-  final String affaireTitle;
-  final String siteCode;
-  final String siteAddress;
+  factory FicheContext.fromJson(Map<String, dynamic> json) =>
+      _$FicheContextFromJson(json);
 }
 
 /// Emergency fiches are created when the normal construction reference is
 /// unavailable; they are linked to an affair later (rules to be specified).
-class EmergencyInfo {
-  const EmergencyInfo({
-    required this.locationDescription,
-    required this.reason,
-    this.latitude,
-    this.longitude,
-  });
+@freezed
+abstract class EmergencyInfo with _$EmergencyInfo {
+  const factory EmergencyInfo({
+    required String locationDescription,
+    required String reason,
+    double? latitude,
+    double? longitude,
+  }) = _EmergencyInfo;
 
-  final String locationDescription;
-  final String reason;
-  final double? latitude;
-  final double? longitude;
+  factory EmergencyInfo.fromJson(Map<String, dynamic> json) =>
+      _$EmergencyInfoFromJson(json);
 }
 
-class FichePhoto {
-  const FichePhoto({
-    required this.id,
-    required this.createdAt,
-    this.caption = '',
-  });
+@freezed
+abstract class FichePhoto with _$FichePhoto {
+  const factory FichePhoto({
+    required String id,
+    required DateTime createdAt,
+    @Default('') String caption,
+  }) = _FichePhoto;
 
-  final String id;
-  final DateTime createdAt;
-  final String caption;
+  factory FichePhoto.fromJson(Map<String, dynamic> json) =>
+      _$FichePhotoFromJson(json);
 }
 
-/// Handwritten signature as normalized strokes (0..1 coordinates).
-class SignatureData {
-  const SignatureData({
-    required this.strokes,
-    required this.signerName,
-    required this.signedAt,
-  });
+/// A point of a signature stroke, normalized to 0..1 in both axes.
+@freezed
+abstract class SignaturePoint with _$SignaturePoint {
+  const factory SignaturePoint(double x, double y) = _SignaturePoint;
 
-  final List<List<(double, double)>> strokes;
-  final String signerName;
-  final DateTime signedAt;
+  factory SignaturePoint.fromJson(Map<String, dynamic> json) =>
+      _$SignaturePointFromJson(json);
 }
 
-class Fiche {
-  const Fiche({
-    required this.localId,
-    required this.reference,
-    required this.schemaId,
-    required this.status,
-    required this.syncState,
-    required this.createdAt,
-    required this.updatedAt,
-    required this.authorName,
-    this.context,
-    this.emergency,
-    this.serverId,
-    this.syncError,
-    this.values = const {},
-  });
+/// Handwritten signature as normalized strokes.
+@freezed
+abstract class SignatureData with _$SignatureData {
+  const factory SignatureData({
+    required List<List<SignaturePoint>> strokes,
+    required String signerName,
+    required DateTime signedAt,
+  }) = _SignatureData;
 
-  /// Client-generated identifier, stable from creation (also the future
-  /// idempotency key).
-  final String localId;
+  factory SignatureData.fromJson(Map<String, dynamic> json) =>
+      _$SignatureDataFromJson(json);
+}
 
-  /// Human-readable local reference shown to the engineer.
-  final String reference;
-  final String schemaId;
-  final FicheContext? context;
-  final EmergencyInfo? emergency;
-  final FicheStatus status;
-  final FicheSyncState syncState;
-  final String? serverId;
-  final String? syncError;
-  final DateTime createdAt;
-  final DateTime updatedAt;
-  final String authorName;
+/// A diagnostic fiche. Not JSON-serializable yet: form answers hold typed
+/// values (dates, photos, signature) whose storage format will be defined
+/// with the Drift schema.
+@freezed
+abstract class Fiche with _$Fiche {
+  const factory Fiche({
+    /// Client-generated identifier, stable from creation (also the future
+    /// idempotency key).
+    required String localId,
 
-  /// Form answers keyed by field key (photos and signature included).
-  final Map<String, Object?> values;
+    /// Human-readable local reference shown to the engineer.
+    required String reference,
+    required String schemaId,
+    required FicheStatus status,
+    required FicheSyncState syncState,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    required String authorName,
+    FicheContext? context,
+    EmergencyInfo? emergency,
+    String? serverId,
+
+    /// Localization key of the last synchronization error.
+    String? syncError,
+
+    /// Form answers keyed by field key (photos and signature included).
+    @Default(<String, Object?>{}) Map<String, Object?> values,
+  }) = _Fiche;
+
+  const Fiche._();
 
   bool get isEmergency => emergency != null;
   bool get isEditable => status == FicheStatus.draft;
-
-  Fiche copyWith({
-    FicheContext? context,
-    FicheStatus? status,
-    FicheSyncState? syncState,
-    String? serverId,
-    String? syncError,
-    bool clearSyncError = false,
-    DateTime? updatedAt,
-    Map<String, Object?>? values,
-  }) {
-    return Fiche(
-      localId: localId,
-      reference: reference,
-      schemaId: schemaId,
-      context: context ?? this.context,
-      emergency: emergency,
-      status: status ?? this.status,
-      syncState: syncState ?? this.syncState,
-      serverId: serverId ?? this.serverId,
-      syncError: clearSyncError ? null : (syncError ?? this.syncError),
-      createdAt: createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
-      authorName: authorName,
-      values: values ?? this.values,
-    );
-  }
 }

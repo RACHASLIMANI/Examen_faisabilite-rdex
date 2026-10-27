@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/connectivity/connectivity_controller.dart';
-import '../../../core/demo/demo.dart';
+import '../../../core/di/core_providers.dart';
 import '../../../design_system/design_system.dart';
 import '../../../routing/app_routes.dart';
 import '../../fiches/domain/entities/fiche.dart';
@@ -19,11 +19,12 @@ class SyncScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final overview = ref.watch(syncOverviewProvider);
     final online = ref.watch(connectivityProvider);
+    final demoMode = ref.watch(appEnvironmentProvider).demoMode;
     final text = Theme.of(context).textTheme;
 
     return DePageBody(
       children: [
-        if (kDemoMode) ...[
+        if (demoMode) ...[
           DeInfoBanner(
             tone: DeToneKind.warning,
             icon: Icons.science_outlined,

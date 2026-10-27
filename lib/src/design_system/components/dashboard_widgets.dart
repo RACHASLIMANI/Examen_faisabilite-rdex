@@ -148,16 +148,21 @@ class DeStatGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Same grid as the Dima reference: 2 columns on phones, 3 on tablets.
+        // Same grid as the Dima reference: 2 columns on phones, 3 on tablets,
+        // square cards.
         final columns = (constraints.maxWidth / 170).floor().clamp(2, 3);
-        final large = columns > 2;
-        final gap = large ? 20.0 : 12.0;
-        // Square on phones like the reference; slightly wider than tall on
-        // tablets (a ~350 dp square would be mostly empty). Taller when the
-        // user enlarges text, so labels and values never overflow.
-        final textScale =
-            (MediaQuery.textScalerOf(context).scale(15) / 15).clamp(1.0, 1.6);
-        final baseRatio = large ? 1.45 : 1.0;
+        final gap = columns > 2 ? 20.0 : 12.0;
+        final cellWidth =
+            (constraints.maxWidth - gap * (columns - 1)) / columns;
+        // Never shorter than the content needs at the device's font size
+        // (Samsung tablets often enlarge fonts): square when it fits,
+        // taller otherwise — no overflow.
+        final scaler = MediaQuery.textScalerOf(context);
+        final minHeight = _StatCard.padding * 2 +
+            2 * scaler.scale(_StatCard.titleSize) * 1.4 +
+            scaler.scale(_StatCard.valueSize) * 1.3 +
+            scaler.scale(_StatCard.subtitleSize) * 1.45 +
+            DeSpace.lg; // safety margin for font metrics
         return GridView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -166,11 +171,9 @@ class DeStatGrid extends StatelessWidget {
             crossAxisCount: columns,
             crossAxisSpacing: gap,
             mainAxisSpacing: gap,
-            childAspectRatio: baseRatio / textScale,
+            mainAxisExtent: cellWidth > minHeight ? cellWidth : minHeight,
           ),
-          children: [
-            for (final s in stats) _StatCard(stat: s, large: large),
-          ],
+          children: [for (final s in stats) _StatCard(stat: s)],
         );
       },
     );
@@ -178,12 +181,15 @@ class DeStatGrid extends StatelessWidget {
 }
 
 class _StatCard extends StatelessWidget {
-  const _StatCard({required this.stat, required this.large});
+  const _StatCard({required this.stat});
+
+  // Metrics of the Dima reference cards (same on phones and tablets).
+  static const double padding = 20;
+  static const double titleSize = 15;
+  static const double valueSize = 36;
+  static const double subtitleSize = 13;
 
   final DeStat stat;
-
-  /// Tablet metrics: bigger padding, title and value.
-  final bool large;
 
   @override
   Widget build(BuildContext context) {
@@ -213,7 +219,7 @@ class _StatCard extends StatelessWidget {
           child: InkWell(
             onTap: stat.onTap,
             child: Padding(
-              padding: EdgeInsets.all(large ? 24 : 20),
+              padding: const EdgeInsets.all(padding),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -224,7 +230,7 @@ class _StatCard extends StatelessWidget {
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       color: scheme.onSurface,
-                      fontSize: large ? 17 : 15,
+                      fontSize: titleSize,
                     ),
                   ),
                   const Spacer(),
@@ -234,7 +240,7 @@ class _StatCard extends StatelessWidget {
                     child: Text(
                       stat.value,
                       style: TextStyle(
-                        fontSize: large ? 48 : 36,
+                        fontSize: valueSize,
                         fontWeight: FontWeight.bold,
                         color: stat.color,
                         fontFeatures: const [FontFeature.tabularFigures()],
@@ -245,9 +251,9 @@ class _StatCard extends StatelessWidget {
                     stat.subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: DeKpiColors.subtitle,
-                      fontSize: large ? 14 : 13,
+                      fontSize: subtitleSize,
                     ),
                   ),
                 ],

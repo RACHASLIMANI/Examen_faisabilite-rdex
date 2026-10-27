@@ -207,6 +207,34 @@ void main() {
   });
 
   group('tablet (1280×800)', () {
+    // Galaxy Tab S7 FE: ~800×1280 dp portrait, ~1280×800 landscape; Samsung
+    // devices often ship with an enlarged system font.
+    for (final (size, scale) in [
+      (const Size(800, 1280), 1.15),
+      (const Size(800, 1280), 1.3),
+      (tabletSize, 1.3),
+    ]) {
+      testWidgets(
+        'no overflow on any tab: ${size.width.toInt()}×'
+        '${size.height.toInt()} text ×$scale',
+        (tester) async {
+          await pumpApp(tester, size: size, textScale: scale);
+          await signIn(tester);
+          expect(tester.takeException(), isNull, reason: 'dashboard');
+          for (final tab in ['Affaires', 'Fiches', 'Synchro', 'Accueil']) {
+            await tester.tap(
+              find.descendant(
+                of: find.byType(DeFloatingNavBar),
+                matching: find.text(tab),
+              ),
+            );
+            await settle(tester);
+            expect(tester.takeException(), isNull, reason: tab);
+          }
+        },
+      );
+    }
+
     testWidgets('uses the same Dima-style bottom bar (no rail)', (
       tester,
     ) async {

@@ -41,21 +41,21 @@ class DeStatusColors extends ThemeExtension<DeStatusColors> {
 
   static const light = DeStatusColors(
     neutral:
-        DeTone(background: Color(0xFFEDF0F4), foreground: Color(0xFF121721)),
-    info: DeTone(background: Color(0xFFE7EFFD), foreground: Color(0xFF174BA8)),
+        DeTone(background: Color(0xFFEEF0F3), foreground: Color(0xFF12161F)),
+    info: DeTone(background: Color(0xFFE8F0FE), foreground: Color(0xFF1A5FD0)),
     success: DeTone(
-      background: Color(0xFFE6F2EA),
-      foreground: Color(0xFF1E5E3A),
+      background: Color(0xFFEAF2EC),
+      foreground: Color(0xFF1F4F37),
     ),
     warning: DeTone(
-      background: Color(0xFFFFF3DC),
-      foreground: Color(0xFF6E4400),
+      background: Color(0xFFFFF4E0),
+      foreground: Color(0xFF6B4300),
     ),
     danger:
-        DeTone(background: Color(0xFFFDECEA), foreground: Color(0xFF912018)),
-    line: Color(0xFFE1E5EB),
-    lineStrong: Color(0xFFC5CCD6),
-    surfaceMuted: Color(0xFFEDF0F4),
+        DeTone(background: Color(0xFFFBEAE9), foreground: Color(0xFF8A1C16)),
+    line: Color(0xFFE3E6EB),
+    lineStrong: Color(0xFFC9CED6),
+    surfaceMuted: Color(0xFFEEF0F3),
     surfaceSunken: Color(0xFFF7F8FA),
   );
 

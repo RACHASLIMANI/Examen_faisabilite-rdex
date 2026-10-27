@@ -2,6 +2,7 @@
 library;
 
 export 'breakpoints.dart';
+export 'components/dashboard_widgets.dart';
 export 'components/feedback.dart';
 export 'components/floating_nav_bar.dart';
 export 'components/search_bar.dart';

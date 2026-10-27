@@ -30,6 +30,12 @@ Future<void> _loadFonts() async {
     for (final w in ['Regular', 'Medium'])
       Future.value(file('assets/fonts/IBMPlexMono-$w.ttf')),
   ]);
+  // Package icon fonts are registered as `packages/<package>/<family>`.
+  for (final family in ['IconsaxPlusLinear', 'IconsaxPlusBold']) {
+    await load('packages/iconsax_plus/$family', [
+      rootBundle.load('packages/iconsax_plus/fonts/$family.ttf'),
+    ]);
+  }
   final root = Platform.environment['FLUTTER_ROOT'];
   if (root != null) {
     await load('MaterialIcons', [
@@ -123,7 +129,7 @@ void main() {
 
     await tester.tap(find.text('Accueil').last);
     await settle(tester);
-    await tester.tap(find.text('Fiche d\'urgence').first);
+    await tester.tap(find.text('Urgence').first);
     await settle(tester);
     await _shot(tester, 'phone_11_emergency');
   });

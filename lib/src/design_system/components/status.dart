@@ -103,10 +103,18 @@ class DeIconTile extends StatelessWidget {
 
 /// Circular avatar with initials.
 class DeInitialsAvatar extends StatelessWidget {
-  const DeInitialsAvatar({super.key, required this.name, this.size = 40});
+  const DeInitialsAvatar({
+    super.key,
+    required this.name,
+    this.size = 40,
+    this.brand = false,
+  });
 
   final String name;
   final double size;
+
+  /// Filled accent background with white initials (drawer header).
+  final bool brand;
 
   String get _initials {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
@@ -121,14 +129,15 @@ class DeInitialsAvatar extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: scheme.primaryContainer,
+        color: brand ? scheme.primary : scheme.primaryContainer,
         shape: BoxShape.circle,
       ),
       child: Text(
         _initials,
         style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: scheme.onPrimaryContainer,
-              fontSize: size * 0.36,
+              color: brand ? scheme.onPrimary : scheme.onPrimaryContainer,
+              fontSize: size * (brand ? 0.34 : 0.36),
+              fontWeight: FontWeight.w600,
             ),
       ),
     );

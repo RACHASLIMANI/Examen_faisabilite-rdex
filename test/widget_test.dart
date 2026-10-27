@@ -50,10 +50,13 @@ void main() {
         'Synchro': SyncScreen,
         'Accueil': DashboardScreen,
       };
-      for (final (i, tab) in ['Accueil', 'Affaires', 'Fiches', 'Synchro']
-          .indexed
-          .toList()
-          .reversed) {
+      // Bar slots: Accueil 0, Affaires 1, (+ new fiche) 2, Fiches 3, Synchro 4.
+      for (final (i, tab) in [
+        (0, 'Accueil'),
+        (1, 'Affaires'),
+        (3, 'Fiches'),
+        (4, 'Synchro'),
+      ].reversed) {
         await tester.tap(
           find.descendant(
             of: find.byType(DeFloatingNavBar),
@@ -67,6 +70,42 @@ void main() {
         expect(bar.selectedIndex, i, reason: tab);
         expect(find.byType(expectedScreen[tab]!), findsOneWidget, reason: tab);
       }
+    });
+
+    testWidgets('central + opens the new fiche sheet without changing tab', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await signIn(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(DeFloatingNavBar),
+          matching: find.text('Nouvelle'),
+        ),
+      );
+      await settle(tester);
+      expect(find.text('Choisissez l\'affaire puis le site concerné.'),
+          findsOneWidget);
+      expect(
+        tester
+            .widget<DeFloatingNavBar>(find.byType(DeFloatingNavBar))
+            .selectedIndex,
+        0,
+      );
+    });
+
+    testWidgets('dashboard shows Dima-style statistic cards from real data', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await signIn(tester);
+      expect(find.byType(DeStatGrid), findsOneWidget);
+      expect(find.byType(DeShortcutCircles), findsOneWidget);
+      // Demo data: 2 drafts (DE-L-0001, URG-L-0002) and 6 affairs.
+      expect(find.bySemanticsLabel(RegExp(r'^Fiches brouillon: 2,')),
+          findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Affaires affectées: 6,')),
+          findsOneWidget);
     });
 
     testWidgets('drawer shows the session account information', (
@@ -168,24 +207,14 @@ void main() {
   });
 
   group('tablet (1280×800)', () {
-    testWidgets('uses the same rounded bottom bar, width-capped', (
+    testWidgets('uses the same Dima-style bottom bar (no rail)', (
       tester,
     ) async {
       await pumpApp(tester, size: tabletSize);
       await signIn(tester);
       expect(find.byType(DeFloatingNavBar), findsOneWidget);
       expect(find.byType(NavigationRail), findsNothing);
-      final barWidth = tester
-          .getSize(
-            find
-                .descendant(
-                  of: find.byType(DeFloatingNavBar),
-                  matching: find.byType(DecoratedBox),
-                )
-                .first, // outer rounded container
-          )
-          .width;
-      expect(barWidth, lessThanOrEqualTo(560));
+      expect(find.byType(DeMenuToggle), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

@@ -2,30 +2,42 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:iconsax_plus/iconsax_plus.dart';
 
 import '../../../core/connectivity/connectivity_controller.dart';
 import '../../../design_system/design_system.dart';
 import '../../../routing/app_routes.dart';
+import '../../affaires/domain/entities/affaire.dart';
+import '../../affaires/presentation/providers/affaires_providers.dart';
 import '../../auth/presentation/providers/session_controller.dart';
 import '../../fiches/domain/entities/fiche.dart';
 import '../../fiches/presentation/providers/fiches_providers.dart';
 import '../../fiches/presentation/widgets/fiche_badges.dart';
-import '../../fiches/presentation/widgets/fiche_card.dart';
 import '../../fiches/presentation/widgets/new_fiche_sheet.dart';
 import '../../synchronization/presentation/sync_controller.dart';
 
+/// Dashboard, laid out after the Dima_app home (visual reference only):
+/// greeting, hero card, shortcut circles, statistic cards, affairs progress.
+/// Every number comes from the app's own repositories.
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final fiches = ref.watch(fichesProvider);
-    return RefreshIndicator(
-      onRefresh: () async => ref.invalidate(fichesProvider),
-      child: DeAsyncBody<List<Fiche>>(
-        value: fiches,
-        onRetry: () => ref.invalidate(fichesProvider),
-        data: (list) => _DashboardContent(fiches: list),
+    return ColoredBox(
+      color: DePalette.dashboardBackground,
+      child: RefreshIndicator(
+        onRefresh: () async {
+          ref
+            ..invalidate(fichesProvider)
+            ..invalidate(affairesProvider);
+        },
+        child: DeAsyncBody<List<Fiche>>(
+          value: fiches,
+          onRetry: () => ref.invalidate(fichesProvider),
+          data: (list) => _DashboardContent(fiches: list),
+        ),
       ),
     );
   }
@@ -42,122 +54,128 @@ class _DashboardContent extends ConsumerWidget {
     final engineer = ref.watch(sessionProvider).value;
     final online = ref.watch(connectivityProvider);
     final overview = ref.watch(syncOverviewProvider);
+    final affaires = ref.watch(affairesProvider).value ?? const <Affaire>[];
+    final counts = ref.watch(ficheCountByAffaireProvider);
 
     int count(bool Function(Fiche) test) => fiches.where(test).length;
     final drafts = count((f) => f.status == FicheStatus.draft);
     final synced = count((f) => f.syncState == FicheSyncState.synced);
-    final recent = fiches.take(3).toList();
+    final emergencies = count((f) => f.isEmergency && f.context == null);
+    final pad = context.isCompact ? DeSpace.pagePhone : DeSpace.pageWide;
 
-    return DePageBody(
-      maxWidth: 1100,
-      children: [
-        Text(
-          'dashboard.greeting'.tr(
-            namedArgs: {'name': engineer?.fullName ?? ''},
-          ),
-          style: text.headlineSmall,
+    final children = <Widget>[
+      Text(
+        'dashboard.greeting'.tr(namedArgs: {'name': engineer?.fullName ?? ''}),
+        style: text.titleLarge?.copyWith(
+          color: Theme.of(context).colorScheme.primary,
         ),
-        const SizedBox(height: DeSpace.xs),
-        Text(
-          'dashboard.subtitle'.tr(),
-          style: text.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+      ),
+      if (!online)
+        DeInfoBanner(
+          tone: DeToneKind.warning,
+          icon: Icons.cloud_off_rounded,
+          title: 'sync.offline'.tr(),
+          message: 'dashboard.offline_message'.tr(),
         ),
-        const SizedBox(height: DeSpace.xl),
-        if (!online) ...[
-          DeInfoBanner(
-            tone: DeToneKind.warning,
-            icon: Icons.cloud_off_rounded,
-            title: 'sync.offline'.tr(),
-            message: 'dashboard.offline_message'.tr(),
+      _SyncHeroCard(
+        pending: overview.pendingCount,
+        failed: overview.failedCount,
+        lastSync: overview.lastSyncAt,
+      ),
+      DeShortcutCircles(
+        items: [
+          DeShortcut(
+            label: 'nav.affaires'.tr(),
+            icon: IconsaxPlusBold.folder_2,
+            color: DeKpiColors.shortcutGreen,
+            onTap: () => context.go(AppRoutes.affaires),
           ),
-          const SizedBox(height: DeSpace.lg),
+          DeShortcut(
+            label: 'fiche.new_short'.tr(),
+            icon: IconsaxPlusBold.document_text,
+            color: DeKpiColors.shortcutPurple,
+            onTap: () => showNewFicheSheet(context),
+          ),
+          DeShortcut(
+            label: 'fiche.emergency'.tr(),
+            icon: IconsaxPlusBold.flash,
+            color: DeKpiColors.shortcutDeepOrange,
+            onTap: () => context.push(AppRoutes.emergencyFiche),
+          ),
+          DeShortcut(
+            label: 'nav.sync'.tr(),
+            icon: IconsaxPlusBold.refresh_2,
+            color: DeKpiColors.shortcutOrange,
+            onTap: () => context.go(AppRoutes.sync),
+          ),
         ],
-        _SyncHeroCard(
-          pending: overview.pendingCount,
-          failed: overview.failedCount,
-          lastSync: overview.lastSyncAt,
-        ),
-        const SizedBox(height: DeSpace.xxl),
-        DeOverline('dashboard.quick_actions'.tr()),
-        DeResponsiveGrid(
-          minItemWidth: 200,
-          children: [
-            _ActionTile(
-              icon: Icons.note_add_outlined,
-              label: 'fiche.new'.tr(),
-              tone: DeToneKind.info,
-              onTap: () => showNewFicheSheet(context),
+      ),
+      DeStatGrid(
+        stats: [
+          DeStat(
+            title: 'dashboard.stat_drafts'.tr(),
+            value: '$drafts',
+            subtitle: 'dashboard.stat_drafts_sub'.tr(),
+            color: DeKpiColors.orange,
+            onTap: () => context.go(AppRoutes.fiches),
+          ),
+          DeStat(
+            title: 'dashboard.stat_pending'.tr(),
+            value: '${overview.pendingCount}',
+            subtitle: 'dashboard.stat_pending_sub'.tr(),
+            color: DeKpiColors.green,
+            onTap: () => context.go(AppRoutes.sync),
+          ),
+          DeStat(
+            title: 'dashboard.stat_synced'.tr(),
+            value: '$synced',
+            subtitle: 'dashboard.stat_synced_sub'.tr(),
+            color: DeKpiColors.teal,
+            onTap: () => context.go(AppRoutes.sync),
+          ),
+          DeStat(
+            title: 'dashboard.stat_failed'.tr(),
+            value: '${overview.failedCount}',
+            subtitle: 'dashboard.stat_failed_sub'.tr(),
+            color: DeKpiColors.red,
+            onTap: () => context.go(AppRoutes.sync),
+          ),
+          DeStat(
+            title: 'dashboard.stat_affaires'.tr(),
+            value: '${affaires.length}',
+            subtitle: 'dashboard.stat_affaires_sub'.tr(),
+            color: DeKpiColors.blue,
+            onTap: () => context.go(AppRoutes.affaires),
+          ),
+          DeStat(
+            title: 'dashboard.stat_emergency'.tr(),
+            value: '$emergencies',
+            subtitle: 'dashboard.stat_emergency_sub'.tr(),
+            color: DeKpiColors.indigo,
+            onTap: () => context.go(AppRoutes.fiches),
+          ),
+        ],
+      ),
+      _AffairesCard(affaires: affaires, ficheCounts: counts, fiches: fiches),
+    ];
+
+    return ListView(
+      padding: EdgeInsets.fromLTRB(pad, DeSpace.md, pad, DeSpace.xxxl),
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1100),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < children.length; i++) ...[
+                  if (i > 0) const SizedBox(height: DeSpace.lg),
+                  children[i],
+                ],
+              ],
             ),
-            _ActionTile(
-              icon: Icons.bolt_rounded,
-              label: 'fiche.new_emergency'.tr(),
-              tone: DeToneKind.danger,
-              onTap: () => context.push(AppRoutes.emergencyFiche),
-            ),
-            _ActionTile(
-              icon: Icons.folder_open_outlined,
-              label: 'dashboard.browse_affaires'.tr(),
-              tone: DeToneKind.neutral,
-              onTap: () => context.go(AppRoutes.affaires),
-            ),
-          ],
-        ),
-        const SizedBox(height: DeSpace.xxl),
-        DeOverline('dashboard.overview'.tr()),
-        DeResponsiveGrid(
-          minItemWidth: 160,
-          children: [
-            _KpiTile(
-              label: 'dashboard.kpi_drafts'.tr(),
-              value: drafts,
-              icon: Icons.edit_note_rounded,
-              tone: DeToneKind.neutral,
-            ),
-            _KpiTile(
-              label: 'dashboard.kpi_pending'.tr(),
-              value: overview.pendingCount,
-              icon: Icons.schedule_rounded,
-              tone: DeToneKind.warning,
-            ),
-            _KpiTile(
-              label: 'dashboard.kpi_failed'.tr(),
-              value: overview.failedCount,
-              icon: Icons.error_outline_rounded,
-              tone: DeToneKind.danger,
-            ),
-            _KpiTile(
-              label: 'dashboard.kpi_synced'.tr(),
-              value: synced,
-              icon: Icons.cloud_done_outlined,
-              tone: DeToneKind.success,
-            ),
-          ],
-        ),
-        const SizedBox(height: DeSpace.xxl),
-        DeOverline(
-          'dashboard.recent'.tr(),
-          trailing: TextButton(
-            onPressed: () => context.go(AppRoutes.fiches),
-            child: Text('common.see_all'.tr()),
           ),
         ),
-        if (recent.isEmpty)
-          DeEmptyState(
-            icon: Icons.assignment_outlined,
-            title: 'fiches.empty_title'.tr(),
-            message: 'fiches.empty_message'.tr(),
-          )
-        else
-          for (final fiche in recent)
-            Padding(
-              padding: const EdgeInsets.only(bottom: DeSpace.sm),
-              child: FicheCard(
-                fiche: fiche,
-                onTap: () => context.go(AppRoutes.fiche(fiche.localId)),
-              ),
-            ),
       ],
     );
   }
@@ -184,26 +202,26 @@ class _SyncHeroCard extends StatelessWidget {
         children: [
           DeIconTile(
             icon: upToDate
-                ? Icons.cloud_done_outlined
-                : Icons.cloud_upload_outlined,
+                ? IconsaxPlusBold.cloud_change
+                : IconsaxPlusBold.document_upload,
             tone: failed > 0
                 ? DeToneKind.danger
-                : (upToDate ? DeToneKind.success : DeToneKind.warning),
+                : (upToDate ? DeToneKind.success : DeToneKind.info),
           ),
           const SizedBox(width: DeSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                DeOverline('nav.sync'.tr()),
                 Text(
                   upToDate
                       ? 'sync.up_to_date'.tr()
                       : 'dashboard.sync_to_do'.tr(
                           namedArgs: {'n': '${pending + failed}'},
                         ),
-                  style: text.titleSmall,
+                  style: text.titleMedium,
                 ),
-                const SizedBox(height: DeSpace.xxs),
                 Text(
                   lastSync == null
                       ? 'sync.never'.tr()
@@ -225,70 +243,152 @@ class _SyncHeroCard extends StatelessWidget {
   }
 }
 
-class _ActionTile extends StatelessWidget {
-  const _ActionTile({
-    required this.icon,
-    required this.label,
-    required this.tone,
-    required this.onTap,
+/// Affairs with a progress bar: share of their sites that already have at
+/// least one fiche on this device.
+class _AffairesCard extends StatelessWidget {
+  const _AffairesCard({
+    required this.affaires,
+    required this.ficheCounts,
+    required this.fiches,
   });
 
-  final IconData icon;
-  final String label;
-  final DeToneKind tone;
-  final VoidCallback onTap;
+  final List<Affaire> affaires;
+  final Map<String, int> ficheCounts;
+  final List<Fiche> fiches;
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final sitesWithFiche = <String>{
+      for (final f in fiches)
+        if (f.context != null)
+          '${f.context!.affaireCode}/${f.context!.siteCode}',
+    };
+    final totalSites = affaires.fold<int>(0, (sum, a) => sum + a.sites.length);
+
     return DeCard(
-      onTap: onTap,
-      padding: const EdgeInsets.all(DeSpace.md),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(
+        DeSpace.lg,
+        DeSpace.lg,
+        DeSpace.lg,
+        DeSpace.sm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DeIconTile(icon: icon, tone: tone, size: 40),
-          const SizedBox(width: DeSpace.md),
-          Expanded(
-            child: Text(label, style: Theme.of(context).textTheme.titleSmall),
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: Text(
+                  'dashboard.affaires_title'.tr(),
+                  style: text.titleSmall,
+                ),
+              ),
+              const SizedBox(width: DeSpace.sm),
+              // Expanded (not Flexible) so the text sits at the end of the
+              // row on wide screens and wraps on small phones.
+              Expanded(
+                flex: 2,
+                child: Text(
+                  'dashboard.affaires_progress'.tr(
+                    namedArgs: {
+                      'done': '${sitesWithFiche.length}',
+                      'total': '$totalSites',
+                    },
+                  ),
+                  style: text.bodySmall,
+                  textAlign: TextAlign.end,
+                ),
+              ),
+            ],
           ),
+          const SizedBox(height: DeSpace.sm),
+          if (affaires.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: DeSpace.md),
+              child: Text('affaires.no_results_message'.tr(),
+                  style: text.bodySmall),
+            )
+          else
+            for (final a in affaires)
+              _AffaireRow(
+                affaire: a,
+                done: a.sites
+                    .where(
+                        (s) => sitesWithFiche.contains('${a.code}/${s.code}'))
+                    .length,
+                ficheCount: ficheCounts[a.code] ?? 0,
+              ),
         ],
       ),
     );
   }
 }
 
-class _KpiTile extends StatelessWidget {
-  const _KpiTile({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.tone,
+class _AffaireRow extends StatelessWidget {
+  const _AffaireRow({
+    required this.affaire,
+    required this.done,
+    required this.ficheCount,
   });
 
-  final String label;
-  final int value;
-  final IconData icon;
-  final DeToneKind tone;
+  final Affaire affaire;
+  final int done;
+  final int ficheCount;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Semantics(
-      label: '$label: $value',
-      excludeSemantics: true,
-      child: DeCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final total = affaire.sites.length;
+    return InkWell(
+      onTap: () => context.go(AppRoutes.affaire(affaire.code)),
+      borderRadius: DeRadius.smAll,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: DeSpace.md),
+        child: Row(
           children: [
-            DeIconTile(icon: icon, tone: tone, size: 36),
-            const SizedBox(height: DeSpace.md),
-            Text(
-              '$value',
-              style: text.displaySmall?.copyWith(
-                fontFeatures: const [FontFeature.tabularFigures()],
+            Expanded(
+              flex: 3,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    affaire.title,
+                    style:
+                        text.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    '${affaire.code} · ${'affaires.sites_count'.tr(namedArgs: {
+                          'n': '$total'
+                        })}',
+                    style: deMono(context),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: DeSpace.xxs),
-            Text(label, style: text.bodySmall),
+            const SizedBox(width: DeSpace.md),
+            Expanded(
+              flex: 2,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: LinearProgressIndicator(
+                  value: total == 0 ? 0 : done / total,
+                  minHeight: 6,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+            ),
+            SizedBox(
+              width: 44,
+              child: Text(
+                '$ficheCount',
+                textAlign: TextAlign.end,
+                style: text.bodyMedium,
+              ),
+            ),
           ],
         ),
       ),

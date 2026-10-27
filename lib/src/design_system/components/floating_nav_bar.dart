@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../breakpoints.dart';
-import '../status_colors.dart';
 import '../tokens.dart';
 
 class DeNavItem {
@@ -10,17 +9,25 @@ class DeNavItem {
     required this.icon,
     required this.selectedIcon,
     this.badgeCount = 0,
+    this.emphasized = false,
   });
 
   final String label;
   final IconData icon;
   final IconData selectedIcon;
   final int badgeCount;
+
+  /// Rendered as the filled accent circle in the middle of the bar.
+  final bool emphasized;
 }
 
-/// Rounded floating bottom navigation bar, used on every screen size.
-/// Sits in the Scaffold's bottom slot (never over the content) and respects
-/// the system navigation inset.
+/// Bottom navigation bar after the Dima_app reference: white bar attached to
+/// the bottom with rounded top corners, thin (linear) icons that turn bold and
+/// accent when selected, always-visible labels, and one emphasized item drawn
+/// as a filled accent circle. Same bar on phones and tablets (larger metrics).
+///
+/// [selectedIndex] may be -1 when the current page is not an item (the
+/// emphasized item can be an action rather than a destination).
 class DeFloatingNavBar extends StatelessWidget {
   const DeFloatingNavBar({
     super.key,
@@ -35,49 +42,44 @@ class DeFloatingNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tablet = !context.isCompact;
+    final circle = tablet ? 58.0 : 52.0;
     final scheme = Theme.of(context).colorScheme;
-    final compact = context.isCompact;
 
-    return SafeArea(
-      top: false,
-      minimum: EdgeInsets.fromLTRB(
-        compact ? DeSpace.md : DeSpace.xxl,
-        0,
-        compact ? DeSpace.md : DeSpace.xxl,
-        DeSpace.md,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        boxShadow: [
+          BoxShadow(
+            color: scheme.shadow.withValues(alpha: 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
+          ),
+        ],
       ),
-      child: Center(
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: scheme.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: context.status.line),
-              boxShadow: [
-                BoxShadow(
-                  color: scheme.shadow.withValues(alpha: 0.10),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(DeSpace.xs + 2),
-              child: Row(
-                children: [
-                  for (var i = 0; i < items.length; i++)
-                    Expanded(
-                      child: _NavButton(
-                        item: items[i],
-                        selected: i == selectedIndex,
-                        onTap: () => onSelected(i),
-                        tall: !compact,
-                      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: tablet ? 40 : DeSpace.sm,
+            vertical: DeSpace.sm,
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: tablet ? 76 : 68),
+            child: Row(
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  Expanded(
+                    child: _NavButton(
+                      item: items[i],
+                      selected: i == selectedIndex,
+                      circle: circle,
+                      tablet: tablet,
+                      onTap: () => onSelected(i),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -90,28 +92,51 @@ class _NavButton extends StatelessWidget {
   const _NavButton({
     required this.item,
     required this.selected,
+    required this.circle,
+    required this.tablet,
     required this.onTap,
-    required this.tall,
   });
 
   final DeNavItem item;
   final bool selected;
+  final double circle;
+  final bool tablet;
   final VoidCallback onTap;
-  final bool tall;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    final color = selected ? scheme.primary : scheme.onSurfaceVariant;
+    final accent = scheme.primary;
 
-    Widget icon = Icon(
-      selected ? item.selectedIcon : item.icon,
-      color: color,
-      size: 24,
-    );
-    if (item.badgeCount > 0) {
-      icon = Badge.count(count: item.badgeCount, child: icon);
+    Widget icon;
+    if (item.emphasized) {
+      icon = AnimatedContainer(
+        duration: DeMotion.normal,
+        width: circle,
+        height: circle - 6,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: accent,
+          boxShadow: [
+            BoxShadow(
+              color: accent.withValues(alpha: selected ? 0.4 : 0.25),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Icon(item.selectedIcon, size: 24, color: scheme.onPrimary),
+      );
+    } else {
+      Widget glyph = Icon(
+        selected ? item.selectedIcon : item.icon,
+        size: 24,
+        color: selected ? accent : scheme.onSurface,
+      );
+      if (item.badgeCount > 0) {
+        glyph = Badge.count(count: item.badgeCount, child: glyph);
+      }
+      icon = SizedBox(height: circle - 6, child: Center(child: glyph));
     }
 
     return Semantics(
@@ -119,45 +144,26 @@ class _NavButton extends StatelessWidget {
       selected: selected,
       label: item.label,
       excludeSemantics: true,
-      child: InkWell(
+      child: InkResponse(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: tall ? 64 : 58),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: DeSpace.xs),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AnimatedContainer(
-                  duration: DeMotion.normal,
-                  curve: Curves.easeOutCubic,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: selected ? DeSpace.lg + 2 : DeSpace.sm,
-                    vertical: DeSpace.xs,
-                  ),
-                  decoration: BoxDecoration(
-                    color:
-                        selected ? scheme.primaryContainer : Colors.transparent,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: icon,
-                ),
-                const SizedBox(height: DeSpace.xxs + 1),
-                Text(
-                  item.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: (tall ? text.labelMedium : text.labelSmall)?.copyWith(
-                    color:
-                        selected ? scheme.onSurface : scheme.onSurfaceVariant,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  ),
-                ),
-              ],
+        radius: circle * 0.7,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            icon,
+            const SizedBox(height: DeSpace.xxs),
+            Text(
+              item.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: tablet ? 12 : 11,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? accent : DePalette.ink3,
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

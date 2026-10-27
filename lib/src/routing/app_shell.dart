@@ -2,10 +2,12 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:iconsax_plus/iconsax_plus.dart';
 
 import '../core/connectivity/connectivity_controller.dart';
 import '../core/di/core_providers.dart';
 import '../design_system/design_system.dart';
+import '../features/fiches/presentation/widgets/new_fiche_sheet.dart';
 import '../features/profile/presentation/account_drawer.dart';
 import '../features/synchronization/presentation/sync_controller.dart';
 import 'app_routes.dart';
@@ -18,58 +20,68 @@ class _Destination {
   final IconData selectedIcon;
 }
 
+/// The four main destinations (shell branches, in order).
 const _destinations = [
   _Destination(
     'nav.dashboard',
-    Icons.space_dashboard_outlined,
-    Icons.space_dashboard_rounded,
+    IconsaxPlusLinear.home_2,
+    IconsaxPlusBold.home_2,
   ),
-  _Destination('nav.affaires', Icons.folder_outlined, Icons.folder_rounded),
+  _Destination(
+    'nav.affaires',
+    IconsaxPlusLinear.folder_2,
+    IconsaxPlusBold.folder_2,
+  ),
   _Destination(
     'nav.fiches',
-    Icons.assignment_outlined,
-    Icons.assignment_rounded,
+    IconsaxPlusLinear.document_text,
+    IconsaxPlusBold.document_text,
   ),
-  _Destination('nav.sync', Icons.sync_outlined, Icons.sync_rounded),
+  _Destination(
+    'nav.sync',
+    IconsaxPlusLinear.refresh_2,
+    IconsaxPlusBold.refresh_2,
+  ),
 ];
 
-/// Shared navigation shell for the four main destinations: rounded floating
-/// bottom bar on every screen size, left account drawer, and a top bar with
-/// the global offline / sync indicator. Tab state is preserved by the
-/// `StatefulShellRoute.indexedStack` behind [navigationShell].
+/// Bottom-bar slot of the central "new fiche" action (between Affaires and
+/// Fiches), drawn as the filled accent circle like the Dima reference.
+const _centerSlot = 2;
+
+/// Shared navigation shell (visual reference: Dima_app): menu ring button
+/// opening the left drawer, Dima-style bottom bar on every screen size.
+/// Tab state is preserved by the `StatefulShellRoute.indexedStack`.
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
-  void _select(int index) => navigationShell.goBranch(
-        index,
-        initialLocation: index == navigationShell.currentIndex,
+  void _goBranch(int branch) => navigationShell.goBranch(
+        branch,
+        initialLocation: branch == navigationShell.currentIndex,
       );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pending = ref.watch(syncOverviewProvider).queue.length;
-    final index = navigationShell.currentIndex;
+    final branch = navigationShell.currentIndex;
+    // Bar slots: [0 Accueil, 1 Affaires, 2 (+), 3 Fiches, 4 Synchro].
+    int slotOf(int b) => b < _centerSlot ? b : b + 1;
+    int? branchOf(int slot) =>
+        slot == _centerSlot ? null : (slot < _centerSlot ? slot : slot - 1);
+
+    final background = branch == 0
+        ? DePalette.dashboardBackground
+        : Theme.of(context).scaffoldBackgroundColor;
 
     return Scaffold(
-      drawer: const AccountDrawer(),
-      drawerEnableOpenDragGesture: true,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _TopBar(title: _destinations[index].labelKey.tr()),
-            Expanded(child: navigationShell),
-          ],
-        ),
-      ),
-      bottomNavigationBar: DeFloatingNavBar(
-        selectedIndex: index,
-        onSelected: _select,
-        items: [
+      backgroundColor: background,
+      drawer: AccountDrawer(
+        currentIndex: branch,
+        onSelect: _goBranch,
+        destinations: [
           for (final (i, d) in _destinations.indexed)
-            DeNavItem(
+            DrawerDestination(
               label: d.labelKey.tr(),
               icon: d.icon,
               selectedIcon: d.selectedIcon,
@@ -77,49 +89,97 @@ class AppShell extends ConsumerWidget {
             ),
         ],
       ),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            _ShellHeader(
+              title: branch == 0 ? null : _destinations[branch].labelKey.tr(),
+            ),
+            Expanded(child: navigationShell),
+          ],
+        ),
+      ),
+      bottomNavigationBar: DeFloatingNavBar(
+        selectedIndex: slotOf(branch),
+        onSelected: (slot) {
+          final target = branchOf(slot);
+          if (target == null) {
+            showNewFicheSheet(context);
+          } else {
+            _goBranch(target);
+          }
+        },
+        items: [
+          for (var slot = 0; slot < _destinations.length + 1; slot++)
+            if (slot == _centerSlot)
+              DeNavItem(
+                label: 'fiche.new_short'.tr(),
+                icon: IconsaxPlusLinear.add,
+                selectedIcon: IconsaxPlusLinear.add,
+                emphasized: true,
+              )
+            else
+              DeNavItem(
+                label: _destinations[branchOf(slot)!].labelKey.tr(),
+                icon: _destinations[branchOf(slot)!].icon,
+                selectedIcon: _destinations[branchOf(slot)!].selectedIcon,
+                badgeCount: branchOf(slot) == 3 ? pending : 0,
+              ),
+        ],
+      ),
     );
   }
 }
 
-class _TopBar extends ConsumerWidget {
-  const _TopBar({required this.title});
+/// Header: menu ring (opens the drawer), page title on every tab except the
+/// dashboard (which has its own greeting), environment tag and the global
+/// offline / synchronization indicator.
+class _ShellHeader extends ConsumerWidget {
+  const _ShellHeader({required this.title});
 
-  final String title;
+  final String? title;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final env = ref.watch(appEnvironmentProvider);
     final compact = context.isCompact;
-    final pad = compact ? DeSpace.sm : DeSpace.xl;
+    final horizontal = compact ? DeSpace.pagePhone : DeSpace.pageWide;
     final tag = DeDemoTag(
       [
         if (!env.isProduction) env.flavor.name.toUpperCase(),
         if (env.demoMode) 'demo.tag'.tr(),
       ].join(' · '),
     );
+    final showTag = !env.isProduction || env.demoMode;
+
     return Padding(
-      padding: EdgeInsetsDirectional.fromSTEB(pad, DeSpace.xs, pad, 0),
+      padding: EdgeInsetsDirectional.fromSTEB(
+        horizontal - DeSpace.sm,
+        DeSpace.md - 2,
+        horizontal - DeSpace.xs,
+        DeSpace.xs,
+      ),
       child: Row(
         children: [
-          IconButton(
+          DeMenuToggle(
             tooltip: 'drawer.menu'.tr(),
-            onPressed: () => Scaffold.of(context).openDrawer(),
-            icon: const Icon(Icons.menu_rounded),
+            onTap: () => Scaffold.of(context).openDrawer(),
           ),
-          const SizedBox(width: DeSpace.xs),
+          const SizedBox(width: DeSpace.md),
           Expanded(
-            child: Text(
-              title,
-              style: Theme.of(context).textTheme.titleLarge,
-              overflow: TextOverflow.ellipsis,
-            ),
+            child: title == null
+                ? const SizedBox.shrink()
+                : Text(
+                    title!,
+                    style: Theme.of(context).textTheme.titleLarge,
+                    overflow: TextOverflow.ellipsis,
+                  ),
           ),
-          // Non-production / demo builds are always visibly identified.
-          // One combined tag so the bar fits phones at large text sizes.
-          if (!env.isProduction || env.demoMode) ...[
+          if (showTag) ...[
             // Phones: Flexible so it can shrink at large text sizes.
-            // Wider screens: plain width cap — a Flexible would take half of
-            // the free space and push the tags to the middle of the bar.
+            // Wider screens: plain width cap (a Flexible would claim half of
+            // the free space and push the tags to the middle).
             if (compact)
               Flexible(child: tag)
             else

@@ -78,9 +78,25 @@ lib/src/
 - Use `ConsumerWidget` / `ConsumerStatefulWidget` where reactive state is needed.
 - Providers live next to features (see overlay paths under `presentation/providers/` or equivalent).
 - `ref.watch` inside `build()`; `ref.read` inside callbacks and one-off actions — never `ref.read` in `build()`.
-- Auth actions use `StateNotifier<RequestState<void>>` — watch `.isLoading`, not a bare `bool`.
+- **Riverpod 3.x (overrides the scaffold defaults above):** new code uses `Notifier` / `AsyncNotifier`
+  and `AsyncValue` (not `StateNotifier` / `RequestState`). Family notifiers take their argument
+  through the constructor. Never pass `BuildContext` into notifiers or services — navigation and
+  toasts happen in widgets via `ref.listen`.
+- Automatic provider retry is disabled in `StateWrapper` (`retry: (_, __) => null`): retries of
+  network writes are owned by the sync engine.
+- Riverpod is the dependency-injection mechanism (repositories exposed as providers). No GetIt.
 - Do not nest a second `ProviderScope` — one at app root is already configured.
 - This project does **not** use `@riverpod` / `riverpod_generator` — define providers manually.
+
+### Current status (static design phase)
+
+- All repositories are **demo** implementations under `features/*/data/demo/` (in-memory,
+  clearly labelled "DÉMO" in the UI). No backend contract exists yet — never invent endpoints.
+- The form schema `features/fiches/data/demo/demo_form_schema.dart` is a **test schema, not the
+  official Diagnostic & Expertise form**.
+- Design system: `lib/src/design_system/` (tokens, `DeStatusColors` ThemeExtension, components).
+  New screens use it; the scaffold `App*` kit remains available.
+- Workspace-level rules and skills: `../CLAUDE.md` and `../.claude/`.
 
 
 

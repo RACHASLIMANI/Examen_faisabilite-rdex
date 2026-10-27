@@ -50,3 +50,6 @@ app.*.map.json
 
 # Golden test failures
 **/failures/
+
+# Design-review screenshots (generated)
+/tool/screenshots/out/

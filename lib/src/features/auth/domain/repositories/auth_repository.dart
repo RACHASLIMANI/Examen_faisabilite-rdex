@@ -1,31 +1,24 @@
-import 'package:flutter_sta/src/utils/utils.dart';
-import 'package:flutter_sta/src/features/auth/domain/entities/user.dart';
+import '../entities/engineer.dart';
 
-abstract class AuthRepository {
-  /// Stream of auth state changes. Emits AppUser when authenticated, null when not.
-  Stream<AppUser?> get onAuthStateChanged;
+/// Authentication contract. The real backend contract (endpoints, token
+/// format, refresh, offline policy) has not been provided yet.
+abstract interface class AuthRepository {
+  /// Returns the engineer of a still-valid local session, or null.
+  Future<Engineer?> restoreSession();
 
-  /// Sign in with email and password
-  FutureEither<AppUser> login({
-    required String email,
-    required String password,
-  });
+  /// Throws an [AuthException] when credentials are rejected.
+  Future<Engineer> signIn(
+      {required String matricule, required String password});
 
-  /// Sign up with email, password, and optional name
-  FutureEither<AppUser> signUp({
-    required String name,
-    required String email,
-    required String password,
-  });
+  Future<void> signOut();
+}
 
-  /// Send a password reset email
-  FutureEither<void> forgotPassword({
-    required String email,
-  });
+class AuthException implements Exception {
+  const AuthException(this.messageKey);
 
-  /// Sign out the current user
-  FutureEither<void> logout();
+  /// Localization key of the user-facing message.
+  final String messageKey;
 
-  /// Check if the user is currently authenticated natively
-  FutureEither<AppUser?> checkAuthState();
+  @override
+  String toString() => messageKey;
 }

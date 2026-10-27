@@ -46,6 +46,9 @@ class StateWrapper extends StatelessWidget {
   Widget build(BuildContext context) {
     return ProviderScope(
       observers: [AppProviderObserver()],
+      // Riverpod 3 retries failed providers automatically. Disabled: retries
+      // of network writes must be decided by the sync engine (idempotency).
+      retry: (_, __) => null,
       child: child,
     );
   }

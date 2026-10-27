@@ -19,7 +19,8 @@ class LocalizationWrapper extends StatelessWidget {
         Locale('ar'),
       ],
       path: 'assets/translations',
-      fallbackLocale: const Locale('en'),
+      startLocale: const Locale('fr'),
+      fallbackLocale: const Locale('fr'),
       child: child,
     );
   }

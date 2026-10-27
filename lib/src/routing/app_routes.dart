@@ -1,16 +1,20 @@
-/// Centralized route path constants for GoRouter.
-///
-/// Use these variables instead of raw strings throughout the app.
-/// Example: `context.go(AppRoutes.onboarding)` instead of `context.go('/')`.
+/// Centralized route paths for GoRouter. Use these instead of raw strings.
 abstract final class AppRoutes {
   AppRoutes._();
 
-  static const String splash = '/splash';
-  static const String home = '/';
-  static const String onboarding = '/onboarding';
   static const String login = '/login';
-  static const String signup = '/signup';
-  static const String forgotPassword = '/forgot-password';
+
+  static const String dashboard = '/dashboard';
+  static const String affaires = '/affaires';
+  static const String fiches = '/fiches';
+  static const String sync = '/sync';
+  static const String profile = '/profile';
+
+  static String affaire(String code) =>
+      '$affaires/${Uri.encodeComponent(code)}';
+  static String fiche(String localId) => '$fiches/$localId';
+  static String ficheEdit(String localId) => '$fiches/$localId/edit';
+  static const String emergencyFiche = '/fiches-urgence/new';
 
   /// Debug-only component gallery.
   static const String uiShowcase = '/debug/ui-showcase';

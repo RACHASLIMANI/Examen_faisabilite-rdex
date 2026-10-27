@@ -2,12 +2,12 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:flutter_sta/src/core/config/app_environment.dart';
-import 'package:flutter_sta/src/core/config/flavor.dart';
-import 'package:flutter_sta/src/core/network/api_failure.dart';
-import 'package:flutter_sta/src/core/network/dio_factory.dart';
-import 'package:flutter_sta/src/core/network/interceptors.dart';
-import 'package:flutter_sta/src/core/security/token_store.dart';
+import 'package:visite_pre_rdex/src/core/config/app_environment.dart';
+import 'package:visite_pre_rdex/src/core/config/flavor.dart';
+import 'package:visite_pre_rdex/src/core/network/api_failure.dart';
+import 'package:visite_pre_rdex/src/core/network/dio_factory.dart';
+import 'package:visite_pre_rdex/src/core/network/interceptors.dart';
+import 'package:visite_pre_rdex/src/core/security/token_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Scripted HTTP adapter: records requests, answers with a fixed status or

@@ -1,10 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_sta/src/app.dart';
-import 'package:flutter_sta/src/core/config/app_environment.dart';
-import 'package:flutter_sta/src/core/config/flavor.dart';
-import 'package:flutter_sta/src/core/di/injection.dart';
+import 'package:visite_pre_rdex/src/app.dart';
+import 'package:visite_pre_rdex/src/core/config/app_environment.dart';
+import 'package:visite_pre_rdex/src/core/config/flavor.dart';
+import 'package:visite_pre_rdex/src/core/di/injection.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

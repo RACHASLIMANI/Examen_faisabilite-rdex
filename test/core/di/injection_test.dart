@@ -1,13 +1,13 @@
 import 'package:dio/dio.dart';
-import 'package:flutter_sta/src/core/config/app_environment.dart';
-import 'package:flutter_sta/src/core/config/flavor.dart';
-import 'package:flutter_sta/src/core/di/injection.dart';
-import 'package:flutter_sta/src/core/network/interceptors.dart';
-import 'package:flutter_sta/src/core/security/token_store.dart';
-import 'package:flutter_sta/src/features/affaires/domain/repositories/affaires_repository.dart';
-import 'package:flutter_sta/src/features/auth/domain/repositories/auth_repository.dart';
-import 'package:flutter_sta/src/features/fiches/data/demo/demo_fiches_repository.dart';
-import 'package:flutter_sta/src/features/fiches/domain/repositories/fiches_repository.dart';
+import 'package:visite_pre_rdex/src/core/config/app_environment.dart';
+import 'package:visite_pre_rdex/src/core/config/flavor.dart';
+import 'package:visite_pre_rdex/src/core/di/injection.dart';
+import 'package:visite_pre_rdex/src/core/network/interceptors.dart';
+import 'package:visite_pre_rdex/src/core/security/token_store.dart';
+import 'package:visite_pre_rdex/src/features/affaires/domain/repositories/affaires_repository.dart';
+import 'package:visite_pre_rdex/src/features/auth/domain/repositories/auth_repository.dart';
+import 'package:visite_pre_rdex/src/features/fiches/data/demo/demo_fiches_repository.dart';
+import 'package:visite_pre_rdex/src/features/fiches/domain/repositories/fiches_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

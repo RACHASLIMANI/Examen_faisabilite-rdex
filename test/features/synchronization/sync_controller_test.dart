@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_sta/src/core/connectivity/connectivity_controller.dart';
-import 'package:flutter_sta/src/features/fiches/data/demo/demo_fiches_repository.dart';
-import 'package:flutter_sta/src/features/fiches/domain/entities/fiche.dart';
-import 'package:flutter_sta/src/features/fiches/presentation/providers/fiches_providers.dart';
-import 'package:flutter_sta/src/features/synchronization/presentation/sync_controller.dart';
+import 'package:visite_pre_rdex/src/core/connectivity/connectivity_controller.dart';
+import 'package:visite_pre_rdex/src/features/fiches/data/demo/demo_fiches_repository.dart';
+import 'package:visite_pre_rdex/src/features/fiches/domain/entities/fiche.dart';
+import 'package:visite_pre_rdex/src/features/fiches/presentation/providers/fiches_providers.dart';
+import 'package:visite_pre_rdex/src/features/synchronization/presentation/sync_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // testWidgets is used only for its fake clock (tester.pump advances time).

@@ -1,6 +1,6 @@
-import 'package:flutter_sta/src/design_system/design_system.dart';
-import 'package:flutter_sta/src/imports/core_imports.dart';
-import 'package:flutter_sta/src/imports/packages_imports.dart';
+import 'package:visite_pre_rdex/src/design_system/design_system.dart';
+import 'package:visite_pre_rdex/src/imports/core_imports.dart';
+import 'package:visite_pre_rdex/src/imports/packages_imports.dart';
 
 class App extends ConsumerStatefulWidget {
   const App({super.key});

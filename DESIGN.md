@@ -1,4 +1,4 @@
-# Design system — flutter_sta
+# Design system — visite_pre_rdex
 
 This file documents the design conventions established at generation time. Consult it before changing UI code.
 
@@ -34,7 +34,7 @@ This file documents the design conventions established at generation time. Consu
 
 ## Spacing, borders, motion
 
-Import tokens via `package:flutter_sta/src/theme/theme_constants.dart`.
+Import tokens via `package:visite_pre_rdex/src/theme/theme_constants.dart`.
 
 | Token class | Purpose |
 |-------------|---------|

@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:flutter_sta/src/features/affaires/domain/entities/affaire.dart';
-import 'package:flutter_sta/src/features/auth/domain/entities/engineer.dart';
-import 'package:flutter_sta/src/features/fiches/domain/entities/fiche.dart';
+import 'package:visite_pre_rdex/src/features/affaires/domain/entities/affaire.dart';
+import 'package:visite_pre_rdex/src/features/auth/domain/entities/engineer.dart';
+import 'package:visite_pre_rdex/src/features/fiches/domain/entities/fiche.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// JSON round trips go through a real encode/decode, as storage would.

@@ -1,4 +1,4 @@
-# 🎉 Welcome to flutter_sta!
+# 🎉 Welcome to visite_pre_rdex!
 
 This project was generated dynamically based on your specific requirements. Before running your app for the first time, follow this brief setup guide to configure the required environment variables, permissions, and dependencies locally.
 
@@ -12,7 +12,7 @@ Skip this step if you generated the project with the FlutterInit CLI (`flutter c
 
 From the project root:
 ```bash
-flutter create . --project-name flutter_sta --org com.example
+flutter create . --project-name visite_pre_rdex --org com.example
 ```
 
 This adds the platform folders without overwriting your generated Dart sources.

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_sta/src/design_system/design_system.dart';
-import 'package:flutter_sta/src/features/affaires/presentation/screens/affaires_screen.dart';
-import 'package:flutter_sta/src/features/fiches/presentation/screens/fiches_screen.dart';
-import 'package:flutter_sta/src/routing/app_shell.dart';
+import 'package:visite_pre_rdex/src/design_system/design_system.dart';
+import 'package:visite_pre_rdex/src/features/affaires/presentation/screens/affaires_screen.dart';
+import 'package:visite_pre_rdex/src/features/fiches/presentation/screens/fiches_screen.dart';
+import 'package:visite_pre_rdex/src/routing/app_shell.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/pump_app.dart';

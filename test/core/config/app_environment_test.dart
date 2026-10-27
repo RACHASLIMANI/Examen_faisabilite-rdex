@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:flutter_sta/src/core/config/app_environment.dart';
-import 'package:flutter_sta/src/core/config/flavor.dart';
+import 'package:visite_pre_rdex/src/core/config/app_environment.dart';
+import 'package:visite_pre_rdex/src/core/config/flavor.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

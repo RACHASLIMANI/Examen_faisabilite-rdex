@@ -7,7 +7,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_sta/src/features/fiches/presentation/screens/fiches_screen.dart';
+import 'package:visite_pre_rdex/src/features/fiches/presentation/screens/fiches_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../test/helpers/pump_app.dart';

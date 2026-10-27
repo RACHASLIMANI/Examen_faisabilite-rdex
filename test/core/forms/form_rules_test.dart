@@ -1,5 +1,5 @@
-import 'package:flutter_sta/src/core/forms/form_rules.dart';
-import 'package:flutter_sta/src/core/forms/form_schema.dart';
+import 'package:visite_pre_rdex/src/core/forms/form_rules.dart';
+import 'package:visite_pre_rdex/src/core/forms/form_schema.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

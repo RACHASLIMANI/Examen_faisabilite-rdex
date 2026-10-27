@@ -1,4 +1,4 @@
-# flutter_sta
+# visite_pre_rdex
 
 Generated with the Flutter Scaffolding Wizard.
 
@@ -13,7 +13,7 @@ Generated with the Flutter Scaffolding Wizard.
 
 If you downloaded this project from the web wizard, create platform folders first (skip if you used the FlutterInit CLI):
 ```bash
-flutter create . --project-name flutter_sta --org com.example
+flutter create . --project-name visite_pre_rdex --org com.example
 ```
 
 Then:

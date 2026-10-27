@@ -16,7 +16,8 @@ skills and agents: `../CLAUDE.md` and `../.claude/`. Detailed architecture and c
 | Models | Freezed 3 + json_serializable (domain entities, states, value objects) |
 | Networking | Dio via `createDio()` (`lib/src/core/network/`) — no endpoint until the backend contract exists |
 | Configuration | flutter_dotenv, one file per flavor: `env/<flavor>.env` (git-ignored), validated at startup |
-| Flavors | `main_dev.dart` / `main_staging.dart` / `main_prod.dart` (native flavors pending package id) |
+| Flavors | Android `productFlavors` dev/staging/prod + `main_<flavor>.dart` (iOS schemes: pending, needs a Mac) |
+| App ids | Android `ctc.dz.visite_pre_rdex` (+ `.dev` / `.staging`); iOS `ctc.dz.visitePreRdex` |
 | Navigation | go_router, session-driven redirect, `StatefulShellRoute` |
 | UI | `lib/src/design_system/` (tokens, `DeStatusColors`, components) + scaffold `App*` kit |
 | i18n | easy_localization: fr (default), en, es, ar (RTL) |
@@ -59,9 +60,14 @@ skills and agents: `../CLAUDE.md` and `../.claude/`. Detailed architecture and c
 ## Commands
 
 ```bash
-# run (requires env/dev.env — copy env/example.env)
-flutter run -t lib/main_dev.dart
-flutter run -t lib/main_staging.dart
+# run on Android (requires env/<flavor>.env — copy env/example.env)
+flutter devices
+flutter run --flavor dev     -t lib/main_dev.dart     -d <device_id>
+flutter run --flavor staging -t lib/main_staging.dart -d <device_id>
+
+# build
+flutter build apk       --flavor staging -t lib/main_staging.dart
+flutter build appbundle --flavor prod    -t lib/main_prod.dart   # blocked: no backend yet
 
 # code generation (Freezed, json_serializable, injectable) — after editing annotated files
 dart run build_runner build
@@ -75,8 +81,8 @@ flutter test
 flutter test tool/screenshots/screenshots_test.dart --update-goldens
 ```
 
-`--flavor dev|staging|prod` and `flutter build apk/appbundle` need the `android/` / `ios/`
-folders, which are not generated yet (application id pending).
+Always pair `--flavor X` with `-t lib/main_X.dart`. iOS has no flavor schemes yet (needs Xcode on
+a Mac); release builds are still signed with debug keys (CTC keystore pending).
 
 ## Modify with caution
 

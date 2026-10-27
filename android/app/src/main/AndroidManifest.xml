@@ -1,6 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Required in release builds (debug/profile manifests already add it).
+         Camera, location and storage permissions will be added with the
+         features that need them, not before. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
-        android:label="visite_pre_rdex"
+        android:label="@string/app_name"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -37,9 +37,26 @@ non-secret configuration only. Secrets stay on the backend.
 The prod env file is intentionally invalid today (no production URL, demo forbidden), so a
 prod build cannot accidentally ship on demo data.
 
-**Native flavors** (Android `productFlavors`, iOS schemes, distinct application ids) are not
-configured: the `android/` and `ios/` folders do not exist until the application id is chosen.
-Once they exist, `flutter run --flavor dev -t lib/main_dev.dart` will be wired.
+**Android native flavors** (`android/app/build.gradle.kts`, dimension `environment`):
+
+| Flavor | Application id | Launcher name | Command |
+|---|---|---|---|
+| dev | `ctc.dz.visite_pre_rdex.dev` | D&E Dev | `flutter run --flavor dev -t lib/main_dev.dart` |
+| staging | `ctc.dz.visite_pre_rdex.staging` | D&E Staging | `flutter run --flavor staging -t lib/main_staging.dart` |
+| prod | `ctc.dz.visite_pre_rdex` | Diagnostic & Expertise | `flutter build appbundle --flavor prod -t lib/main_prod.dart` |
+
+All three can be installed side by side. Verified: `flutter build apk --debug --flavor <f> -t
+lib/main_<f>.dart` succeeds for dev, staging and prod.
+
+Not done yet:
+- **iOS flavor schemes** (Debug-dev, Release-prod, ...) require Xcode on a Mac. Until then iOS
+  runs without `--flavor` (`flutter run -t lib/main_dev.dart`). The iOS `Podfile` is created by
+  the first iOS build; then apply the permission macros from `SETUP.md` section 4.
+- **Release signing**: release uses debug keys. Add the CTC upload keystore (`key.properties`,
+  git-ignored) before any store upload.
+- Launcher icon and native splash (need the CTC logo).
+- Kotlin logs "this and base files have different roots" because the pub cache (`C:`) and the
+  project (`D:`) are on different drives: harmless, Kotlin falls back to a full compile.
 
 ## 3. Dependency injection
 

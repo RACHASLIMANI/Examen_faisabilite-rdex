@@ -42,11 +42,12 @@ Future<void> _start(Flavor flavor) async {
   try {
     environment = await loadEnvironment(flavor);
     await configureDependencies(environment);
-  } on Object catch (error) {
+  } on Object catch (error, stackTrace) {
     FlutterNativeSplash.remove();
     AppLogger.error(
       'Startup configuration failed',
       error: error,
+      stackTrace: stackTrace,
       category: LogCategory.app,
     );
     runApp(ConfigurationErrorApp(error: error));
@@ -62,15 +63,21 @@ Future<void> _start(Flavor flavor) async {
 }
 
 /// Loads `env/<flavor>.env` and validates it.
-Future<AppEnvironment> loadEnvironment(Flavor flavor) async {
+Future<AppEnvironment> loadEnvironment(
+  Flavor flavor, {
+  DotEnv? source,
+}) async {
+  final env = source ?? dotenv;
   try {
-    await dotenv.load(fileName: flavor.envFile);
-  } on Object {
+    await env.load(fileName: flavor.envFile);
+  } on EmptyEnvFileError {
+    throw ConfigurationException(flavor, ['${flavor.envFile} is empty.']);
+  } on FileNotFoundError {
     throw ConfigurationException(flavor, [
       'Missing ${flavor.envFile}: copy env/example.env and fill it in.',
     ]);
   }
-  return AppEnvironment.fromVariables(flavor, Map.of(dotenv.env));
+  return AppEnvironment.fromVariables(flavor, Map.of(env.env));
 }
 
 void _installErrorHandlers() {
@@ -96,12 +103,18 @@ void _installErrorHandlers() {
   };
 }
 
-/// Developer-facing screen shown when configuration is invalid. Not
-/// localized on purpose: it must work before anything else is initialized.
+/// Screen shown when configuration is invalid. Not localized on purpose: it
+/// must work before anything else is initialized. Technical details are only
+/// shown in debug/profile builds; release builds show a generic message.
 class ConfigurationErrorApp extends StatelessWidget {
-  const ConfigurationErrorApp({super.key, required this.error});
+  const ConfigurationErrorApp({
+    super.key,
+    required this.error,
+    this.showDetails = !kReleaseMode,
+  });
 
   final Object error;
+  final bool showDetails;
 
   @override
   Widget build(BuildContext context) {
@@ -119,7 +132,13 @@ class ConfigurationErrorApp extends StatelessWidget {
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 12),
-              SelectableText(error.toString()),
+              SelectableText(
+                showDetails
+                    ? error.toString()
+                    : "L'application n'est pas correctement configurée. "
+                        'Contactez le support. / The application is not '
+                        'configured correctly. Please contact support.',
+              ),
             ],
           ),
         ),

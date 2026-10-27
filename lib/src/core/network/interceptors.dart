@@ -36,7 +36,22 @@ class AuthInterceptor extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    final token = await _tokens.readAccessToken();
+    // Dio ignores the Future of an async interceptor: an uncaught error here
+    // would leave the request pending forever. Always complete the handler.
+    final String? token;
+    try {
+      token = await _tokens.readAccessToken();
+    } on Object catch (error, stackTrace) {
+      handler.reject(
+        DioException(
+          requestOptions: options,
+          error: error,
+          stackTrace: stackTrace,
+          message: 'Unable to read the access token',
+        ),
+      );
+      return;
+    }
     if (token != null && token.isNotEmpty) {
       options.headers['Authorization'] = 'Bearer $token';
     }

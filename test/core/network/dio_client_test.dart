@@ -60,6 +60,18 @@ class _Tokens implements TokenStore {
   Future<void> writeAccessToken(String token) async {}
 }
 
+class _ThrowingTokens implements TokenStore {
+  @override
+  Future<void> clear() async {}
+
+  @override
+  Future<String?> readAccessToken() async =>
+      throw StateError('keystore unavailable');
+
+  @override
+  Future<void> writeAccessToken(String token) async {}
+}
+
 void main() {
   final env = AppEnvironment(
     flavor: Flavor.dev,
@@ -81,6 +93,22 @@ void main() {
     await dioWith(adapter).get<dynamic>('/ping');
     expect(
         adapter.requests.single.headers.containsKey('Authorization'), isFalse);
+  });
+
+  test('a failing token store rejects the request instead of hanging',
+      () async {
+    // Regression: an exception in the async AuthInterceptor left the
+    // request pending forever (Dio ignores interceptor futures).
+    final adapter = _FakeAdapter();
+    final dio = createDio(env, _ThrowingTokens())..httpClientAdapter = adapter;
+
+    await expectLater(
+      guardApi(() => dio.get<dynamic>('/ping')).timeout(
+        const Duration(seconds: 2),
+      ),
+      throwsA(isA<ApiUnexpected>()),
+    );
+    expect(adapter.requests, isEmpty);
   });
 
   test('rejects requests when no base URL is configured', () async {

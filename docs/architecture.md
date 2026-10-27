@@ -100,7 +100,16 @@ Note: build_runner 2.15 removed `--delete-conflicting-outputs`.
 | Demo sync (no loss / no duplicates) | `test/features/synchronization/sync_controller_test.dart` |
 | Screens (phone/tablet/RTL/text ×1.3) | `test/widget_test.dart` |
 
-## 8. Offline & synchronization
+## 8. Known limitations (from the architecture review)
+
+| Item | Status | Plan |
+|---|---|---|
+| `env/` asset folder bundles **every** local env file into every build | Accepted for now: values are non-secret, prod.env has no URL | When native flavors exist, use flavor-conditional assets (`- path: env/prod.env` + `flavors: [prod]`) or a CI step copying only the target file |
+| Prod cannot start (`DEMO_MODE=false` but no live repositories) | Intentional release blocker | Lifted when live repositories + backend contract exist |
+| Domain entities carry `fromJson`/`toJson` | Pragmatic for local value objects | API payloads will use data-layer DTOs + mappers, never the entities |
+| 401 / session renewal | Not implemented | Needs the authentication contract |
+
+## 9. Offline & synchronization
 
 Not implemented beyond the demo: drafts and the sync queue live in memory and are lost on
 restart. The next step is the Drift schema (local UUIDs, server ids, sync state, outbox,

@@ -148,14 +148,16 @@ class DeStatGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Two columns on phones; on tablets as many ~170 dp cards as fit
-        // (up to one row of six) so cards stay compact.
-        final columns = (constraints.maxWidth / 170).floor().clamp(2, 6);
-        final gap = columns > 2 ? 20.0 : 12.0;
-        // Square like the reference at normal text size; taller when the
+        // Same grid as the Dima reference: 2 columns on phones, 3 on tablets.
+        final columns = (constraints.maxWidth / 170).floor().clamp(2, 3);
+        final large = columns > 2;
+        final gap = large ? 20.0 : 12.0;
+        // Square on phones like the reference; slightly wider than tall on
+        // tablets (a ~350 dp square would be mostly empty). Taller when the
         // user enlarges text, so labels and values never overflow.
         final textScale =
             (MediaQuery.textScalerOf(context).scale(15) / 15).clamp(1.0, 1.6);
+        final baseRatio = large ? 1.45 : 1.0;
         return GridView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -164,9 +166,11 @@ class DeStatGrid extends StatelessWidget {
             crossAxisCount: columns,
             crossAxisSpacing: gap,
             mainAxisSpacing: gap,
-            childAspectRatio: 1 / textScale,
+            childAspectRatio: baseRatio / textScale,
           ),
-          children: [for (final s in stats) _StatCard(stat: s)],
+          children: [
+            for (final s in stats) _StatCard(stat: s, large: large),
+          ],
         );
       },
     );
@@ -174,9 +178,12 @@ class DeStatGrid extends StatelessWidget {
 }
 
 class _StatCard extends StatelessWidget {
-  const _StatCard({required this.stat});
+  const _StatCard({required this.stat, required this.large});
 
   final DeStat stat;
+
+  /// Tablet metrics: bigger padding, title and value.
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
@@ -206,7 +213,7 @@ class _StatCard extends StatelessWidget {
           child: InkWell(
             onTap: stat.onTap,
             child: Padding(
-              padding: const EdgeInsets.all(20),
+              padding: EdgeInsets.all(large ? 24 : 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -217,7 +224,7 @@ class _StatCard extends StatelessWidget {
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       color: scheme.onSurface,
-                      fontSize: 15,
+                      fontSize: large ? 17 : 15,
                     ),
                   ),
                   const Spacer(),
@@ -227,7 +234,7 @@ class _StatCard extends StatelessWidget {
                     child: Text(
                       stat.value,
                       style: TextStyle(
-                        fontSize: 36,
+                        fontSize: large ? 48 : 36,
                         fontWeight: FontWeight.bold,
                         color: stat.color,
                         fontFeatures: const [FontFeature.tabularFigures()],
@@ -238,9 +245,9 @@ class _StatCard extends StatelessWidget {
                     stat.subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: DeKpiColors.subtitle,
-                      fontSize: 13,
+                      fontSize: large ? 14 : 13,
                     ),
                   ),
                 ],

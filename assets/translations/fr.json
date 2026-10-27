@@ -44,6 +44,10 @@
     "brand_point_reports": "Rapports PDF professionnels"
   },
   "dashboard": {
+    "last_sync_failed": "Échecs",
+    "last_sync_sent": "Envoyées",
+    "last_sync_title": "Dernière synchronisation",
+    "last_sync_waiting": "En attente",
     "affaires_progress": "{done} / {total} sites avec fiche",
     "affaires_title": "Affaires affectées",
     "stat_affaires": "Affaires affectées",

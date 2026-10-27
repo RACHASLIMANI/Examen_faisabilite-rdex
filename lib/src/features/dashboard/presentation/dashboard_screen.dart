@@ -14,6 +14,7 @@ import '../../fiches/domain/entities/fiche.dart';
 import '../../fiches/presentation/providers/fiches_providers.dart';
 import '../../fiches/presentation/widgets/fiche_badges.dart';
 import '../../fiches/presentation/widgets/new_fiche_sheet.dart';
+import '../../synchronization/domain/sync_overview.dart';
 import '../../synchronization/presentation/sync_controller.dart';
 
 /// Dashboard, laid out after the Dima_app home (visual reference only):
@@ -55,7 +56,6 @@ class _DashboardContent extends ConsumerWidget {
     final online = ref.watch(connectivityProvider);
     final overview = ref.watch(syncOverviewProvider);
     final affaires = ref.watch(affairesProvider).value ?? const <Affaire>[];
-    final counts = ref.watch(ficheCountByAffaireProvider);
 
     int count(bool Function(Fiche) test) => fiches.where(test).length;
     final drafts = count((f) => f.status == FicheStatus.draft);
@@ -156,7 +156,10 @@ class _DashboardContent extends ConsumerWidget {
           ),
         ],
       ),
-      _AffairesCard(affaires: affaires, ficheCounts: counts, fiches: fiches),
+      _LastSyncCard(
+        last: overview.history.isEmpty ? null : overview.history.first,
+        pending: overview.pendingCount + overview.failedCount,
+      ),
     ];
 
     return ListView(
@@ -243,153 +246,125 @@ class _SyncHeroCard extends StatelessWidget {
   }
 }
 
-/// Affairs with a progress bar: share of their sites that already have at
-/// least one fiche on this device.
-class _AffairesCard extends StatelessWidget {
-  const _AffairesCard({
-    required this.affaires,
-    required this.ficheCounts,
-    required this.fiches,
-  });
+/// Statistics of the last synchronization run: when, sent, failed, and what
+/// is still waiting. Simulated (demo) runs are labelled as such.
+class _LastSyncCard extends StatelessWidget {
+  const _LastSyncCard({required this.last, required this.pending});
 
-  final List<Affaire> affaires;
-  final Map<String, int> ficheCounts;
-  final List<Fiche> fiches;
+  final SyncRunRecord? last;
+  final int pending;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final sitesWithFiche = <String>{
-      for (final f in fiches)
-        if (f.context != null)
-          '${f.context!.affaireCode}/${f.context!.siteCode}',
-    };
-    final totalSites = affaires.fold<int>(0, (sum, a) => sum + a.sites.length);
+    final run = last;
+    final when = run == null
+        ? 'sync.never'.tr()
+        : '${relativeTime(context, run.finishedAt)} · '
+            '${DateFormat.yMMMd(context.locale.toLanguageTag()).add_Hm().format(run.finishedAt)}';
 
     return DeCard(
-      padding: const EdgeInsets.fromLTRB(
-        DeSpace.lg,
-        DeSpace.lg,
-        DeSpace.lg,
-        DeSpace.sm,
-      ),
+      onTap: () => context.go(AppRoutes.sync),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
+              const DeIconTile(
+                icon: IconsaxPlusBold.refresh_2,
+                tone: DeToneKind.info,
+                size: 40,
+              ),
+              const SizedBox(width: DeSpace.md),
               Expanded(
-                flex: 3,
-                child: Text(
-                  'dashboard.affaires_title'.tr(),
-                  style: text.titleSmall,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'dashboard.last_sync_title'.tr(),
+                      style: text.titleSmall,
+                    ),
+                    Text(when, style: text.bodySmall),
+                  ],
                 ),
               ),
-              const SizedBox(width: DeSpace.sm),
-              // Expanded (not Flexible) so the text sits at the end of the
-              // row on wide screens and wraps on small phones.
-              Expanded(
-                flex: 2,
-                child: Text(
-                  'dashboard.affaires_progress'.tr(
-                    namedArgs: {
-                      'done': '${sitesWithFiche.length}',
-                      'total': '$totalSites',
-                    },
-                  ),
-                  style: text.bodySmall,
-                  textAlign: TextAlign.end,
-                ),
+              if (run != null && run.simulated)
+                DeDemoTag('sync.simulated_tag'.tr()),
+            ],
+          ),
+          const SizedBox(height: DeSpace.lg),
+          Row(
+            children: [
+              _MiniStat(
+                value: run?.sent ?? 0,
+                label: 'dashboard.last_sync_sent'.tr(),
+                color: DeKpiColors.green,
+              ),
+              _MiniStat(
+                value: run?.failed ?? 0,
+                label: 'dashboard.last_sync_failed'.tr(),
+                color: DeKpiColors.red,
+              ),
+              _MiniStat(
+                value: pending,
+                label: 'dashboard.last_sync_waiting'.tr(),
+                color: DeKpiColors.orange,
               ),
             ],
           ),
-          const SizedBox(height: DeSpace.sm),
-          if (affaires.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: DeSpace.md),
-              child: Text('affaires.no_results_message'.tr(),
-                  style: text.bodySmall),
-            )
-          else
-            for (final a in affaires)
-              _AffaireRow(
-                affaire: a,
-                done: a.sites
-                    .where(
-                        (s) => sitesWithFiche.contains('${a.code}/${s.code}'))
-                    .length,
-                ficheCount: ficheCounts[a.code] ?? 0,
-              ),
         ],
       ),
     );
   }
 }
 
-class _AffaireRow extends StatelessWidget {
-  const _AffaireRow({
-    required this.affaire,
-    required this.done,
-    required this.ficheCount,
+class _MiniStat extends StatelessWidget {
+  const _MiniStat({
+    required this.value,
+    required this.label,
+    required this.color,
   });
 
-  final Affaire affaire;
-  final int done;
-  final int ficheCount;
+  final int value;
+  final String label;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final total = affaire.sites.length;
-    return InkWell(
-      onTap: () => context.go(AppRoutes.affaire(affaire.code)),
-      borderRadius: DeRadius.smAll,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: DeSpace.md),
-        child: Row(
-          children: [
-            Expanded(
-              flex: 3,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    affaire.title,
-                    style:
-                        text.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    '${affaire.code} · ${'affaires.sites_count'.tr(namedArgs: {
-                          'n': '$total'
-                        })}',
-                    style: deMono(context),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: DeSpace.md),
-            Expanded(
-              flex: 2,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(3),
-                child: LinearProgressIndicator(
-                  value: total == 0 ? 0 : done / total,
-                  minHeight: 6,
-                  color: Theme.of(context).colorScheme.onSurface,
+    return Expanded(
+      child: Semantics(
+        label: '$label: $value',
+        excludeSemantics: true,
+        child: Container(
+          margin: const EdgeInsetsDirectional.only(end: DeSpace.sm),
+          padding: const EdgeInsets.symmetric(
+            horizontal: DeSpace.md,
+            vertical: DeSpace.md,
+          ),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.08),
+            borderRadius: DeRadius.controlAll,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '$value',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: color,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
-            ),
-            SizedBox(
-              width: 44,
-              child: Text(
-                '$ficheCount',
-                textAlign: TextAlign.end,
-                style: text.bodyMedium,
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelMedium,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

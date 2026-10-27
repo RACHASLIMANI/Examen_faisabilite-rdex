@@ -44,6 +44,10 @@
     "brand_point_reports": "Informes PDF profesionales"
   },
   "dashboard": {
+    "last_sync_failed": "Errores",
+    "last_sync_sent": "Enviadas",
+    "last_sync_title": "Última sincronización",
+    "last_sync_waiting": "En espera",
     "affaires_progress": "{done} / {total} sitios con ficha",
     "affaires_title": "Expedientes asignados",
     "stat_affaires": "Expedientes asignados",

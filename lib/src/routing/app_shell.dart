@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../core/connectivity/connectivity_controller.dart';
 import '../core/di/core_providers.dart';
 import '../design_system/design_system.dart';
-import '../features/auth/presentation/providers/session_controller.dart';
+import '../features/profile/presentation/account_drawer.dart';
 import '../features/synchronization/presentation/sync_controller.dart';
 import 'app_routes.dart';
 
@@ -20,14 +20,23 @@ class _Destination {
 
 const _destinations = [
   _Destination(
-      'nav.dashboard', Icons.space_dashboard_outlined, Icons.space_dashboard),
-  _Destination('nav.affaires', Icons.folder_outlined, Icons.folder),
-  _Destination('nav.fiches', Icons.assignment_outlined, Icons.assignment),
-  _Destination('nav.sync', Icons.sync_outlined, Icons.sync),
+    'nav.dashboard',
+    Icons.space_dashboard_outlined,
+    Icons.space_dashboard_rounded,
+  ),
+  _Destination('nav.affaires', Icons.folder_outlined, Icons.folder_rounded),
+  _Destination(
+    'nav.fiches',
+    Icons.assignment_outlined,
+    Icons.assignment_rounded,
+  ),
+  _Destination('nav.sync', Icons.sync_outlined, Icons.sync_rounded),
 ];
 
-/// Adaptive navigation: bottom bar (compact), rail (medium), extended rail
-/// (expanded). The top bar carries the global offline / sync indicator.
+/// Shared navigation shell for the four main destinations: rounded floating
+/// bottom bar on every screen size, left account drawer, and a top bar with
+/// the global offline / sync indicator. Tab state is preserved by the
+/// `StatefulShellRoute.indexedStack` behind [navigationShell].
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.navigationShell});
 
@@ -40,114 +49,32 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final size = context.windowSize;
     final pending = ref.watch(syncOverviewProvider).queue.length;
-    final body = Column(
-      children: [
-        _TopBar(
-            title: _destinations[navigationShell.currentIndex].labelKey.tr()),
-        Expanded(child: navigationShell),
-      ],
-    );
+    final index = navigationShell.currentIndex;
 
-    Widget icon(int i, {required bool selected}) {
-      final data =
-          selected ? _destinations[i].selectedIcon : _destinations[i].icon;
-      return i == 3 && pending > 0
-          ? Badge.count(count: pending, child: Icon(data))
-          : Icon(data);
-    }
-
-    if (size == DeWindowSize.compact) {
-      return Scaffold(
-        body: SafeArea(bottom: false, child: body),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: navigationShell.currentIndex,
-          onDestinationSelected: _select,
-          destinations: [
-            for (var i = 0; i < _destinations.length; i++)
-              NavigationDestination(
-                icon: icon(i, selected: false),
-                selectedIcon: icon(i, selected: true),
-                label: _destinations[i].labelKey.tr(),
-              ),
-          ],
-        ),
-      );
-    }
-
-    final extended = size == DeWindowSize.expanded;
     return Scaffold(
+      drawer: const AccountDrawer(),
+      drawerEnableOpenDragGesture: true,
       body: SafeArea(
-        child: Row(
+        bottom: false,
+        child: Column(
           children: [
-            NavigationRail(
-              extended: extended,
-              minExtendedWidth: 232,
-              labelType: extended
-                  ? NavigationRailLabelType.none
-                  : NavigationRailLabelType.all,
-              selectedIndex: navigationShell.currentIndex,
-              onDestinationSelected: _select,
-              leading: Padding(
-                padding: const EdgeInsets.symmetric(vertical: DeSpace.md),
-                child: _Brand(extended: extended),
-              ),
-              destinations: [
-                for (var i = 0; i < _destinations.length; i++)
-                  NavigationRailDestination(
-                    icon: icon(i, selected: false),
-                    selectedIcon: icon(i, selected: true),
-                    label: Text(_destinations[i].labelKey.tr()),
-                  ),
-              ],
-            ),
-            VerticalDivider(width: 1, color: context.status.line),
-            Expanded(child: body),
+            _TopBar(title: _destinations[index].labelKey.tr()),
+            Expanded(child: navigationShell),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _Brand extends StatelessWidget {
-  const _Brand({required this.extended});
-
-  final bool extended;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final mark = Container(
-      width: 40,
-      height: 40,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: scheme.primary,
-        borderRadius: DeRadius.controlAll,
-      ),
-      child: Text(
-        'D&E',
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: scheme.onPrimary,
-              fontWeight: FontWeight.w700,
+      bottomNavigationBar: DeFloatingNavBar(
+        selectedIndex: index,
+        onSelected: _select,
+        items: [
+          for (final (i, d) in _destinations.indexed)
+            DeNavItem(
+              label: d.labelKey.tr(),
+              icon: d.icon,
+              selectedIcon: d.selectedIcon,
+              badgeCount: i == 3 ? pending : 0,
             ),
-      ),
-    );
-    if (!extended) return mark;
-    return SizedBox(
-      width: 200,
-      child: Row(
-        children: [
-          mark,
-          const SizedBox(width: DeSpace.md),
-          Expanded(
-            child: Text(
-              'app.short_name'.tr(),
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-          ),
         ],
       ),
     );
@@ -161,13 +88,25 @@ class _TopBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final engineer = ref.watch(sessionProvider).value;
     final env = ref.watch(appEnvironmentProvider);
-    final pad = context.isCompact ? DeSpace.pagePhone : DeSpace.pageWide;
+    final compact = context.isCompact;
+    final pad = compact ? DeSpace.sm : DeSpace.xl;
+    final tag = DeDemoTag(
+      [
+        if (!env.isProduction) env.flavor.name.toUpperCase(),
+        if (env.demoMode) 'demo.tag'.tr(),
+      ].join(' · '),
+    );
     return Padding(
-      padding: EdgeInsetsDirectional.fromSTEB(pad, DeSpace.sm, pad - 4, 0),
+      padding: EdgeInsetsDirectional.fromSTEB(pad, DeSpace.xs, pad, 0),
       child: Row(
         children: [
+          IconButton(
+            tooltip: 'drawer.menu'.tr(),
+            onPressed: () => Scaffold.of(context).openDrawer(),
+            icon: const Icon(Icons.menu_rounded),
+          ),
+          const SizedBox(width: DeSpace.xs),
           Expanded(
             child: Text(
               title,
@@ -178,22 +117,19 @@ class _TopBar extends ConsumerWidget {
           // Non-production / demo builds are always visibly identified.
           // One combined tag so the bar fits phones at large text sizes.
           if (!env.isProduction || env.demoMode) ...[
-            Flexible(
-              child: DeDemoTag(
-                [
-                  if (!env.isProduction) env.flavor.name.toUpperCase(),
-                  if (env.demoMode) 'demo.tag'.tr(),
-                ].join(' · '),
+            // Phones: Flexible so it can shrink at large text sizes.
+            // Wider screens: plain width cap — a Flexible would take half of
+            // the free space and push the tags to the middle of the bar.
+            if (compact)
+              Flexible(child: tag)
+            else
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 220),
+                child: tag,
               ),
-            ),
             const SizedBox(width: DeSpace.sm),
           ],
           const SyncIndicator(),
-          IconButton(
-            tooltip: 'nav.profile'.tr(),
-            onPressed: () => context.push(AppRoutes.profile),
-            icon: DeInitialsAvatar(name: engineer?.fullName ?? '?', size: 34),
-          ),
         ],
       ),
     );

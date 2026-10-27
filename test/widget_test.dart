@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:visite_pre_rdex/src/design_system/design_system.dart';
 import 'package:visite_pre_rdex/src/features/affaires/presentation/screens/affaires_screen.dart';
+import 'package:visite_pre_rdex/src/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:visite_pre_rdex/src/features/fiches/presentation/screens/fiches_screen.dart';
+import 'package:visite_pre_rdex/src/features/profile/presentation/account_drawer.dart';
+import 'package:visite_pre_rdex/src/features/synchronization/presentation/sync_screen.dart';
 import 'package:visite_pre_rdex/src/routing/app_shell.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -30,9 +33,81 @@ void main() {
       await pumpApp(tester);
       await signIn(tester);
       expect(find.text('Bonjour, Ingénieur Démo'), findsOneWidget);
-      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(DeFloatingNavBar), findsOneWidget);
       expect(find.byType(NavigationRail), findsNothing);
       expect(find.byType(SyncIndicator), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('selected tab always matches the displayed page', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await signIn(tester);
+      final expectedScreen = {
+        'Affaires': AffairesScreen,
+        'Fiches': FichesScreen,
+        'Synchro': SyncScreen,
+        'Accueil': DashboardScreen,
+      };
+      for (final (i, tab) in ['Accueil', 'Affaires', 'Fiches', 'Synchro']
+          .indexed
+          .toList()
+          .reversed) {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(DeFloatingNavBar),
+            matching: find.text(tab),
+          ),
+        );
+        await settle(tester);
+        final bar = tester.widget<DeFloatingNavBar>(
+          find.byType(DeFloatingNavBar),
+        );
+        expect(bar.selectedIndex, i, reason: tab);
+        expect(find.byType(expectedScreen[tab]!), findsOneWidget, reason: tab);
+      }
+    });
+
+    testWidgets('drawer shows the session account information', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await signIn(tester);
+      await tester.tap(find.byTooltip('Menu'));
+      await settle(tester);
+
+      final drawer = find.byType(AccountDrawer);
+      expect(drawer, findsOneWidget);
+      Finder inDrawer(String text) =>
+          find.descendant(of: drawer, matching: find.text(text));
+      // Values come from the (demo) session, not from hard-coded UI text.
+      expect(inDrawer('Ingénieur Démo'), findsOneWidget);
+      expect(inDrawer('Agence démo'), findsOneWidget);
+      expect(inDrawer('Direction régionale (démo)'), findsOneWidget);
+      expect(inDrawer('012345'), findsWidgets);
+      expect(inDrawer('Se déconnecter'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Tapping outside closes it.
+      await tester.tapAt(const Offset(370, 400));
+      await settle(tester);
+      expect(find.byType(AccountDrawer), findsNothing);
+    });
+
+    testWidgets('logout from the drawer returns to the login screen', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await signIn(tester);
+      await tester.tap(find.byTooltip('Menu'));
+      await settle(tester);
+      await tester.tap(find.text('Se déconnecter'));
+      await settle(tester);
+      // Confirmation dialog (warns about unsynced fiches).
+      await tester.tap(find.widgetWithText(FilledButton, 'Se déconnecter'));
+      await settle(tester);
+      expect(find.text('Connexion'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -93,12 +168,25 @@ void main() {
   });
 
   group('tablet (1280×800)', () {
-    testWidgets('uses an extended navigation rail', (tester) async {
+    testWidgets('uses the same rounded bottom bar, width-capped', (
+      tester,
+    ) async {
       await pumpApp(tester, size: tabletSize);
       await signIn(tester);
-      final rail = tester.widget<NavigationRail>(find.byType(NavigationRail));
-      expect(rail.extended, isTrue);
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(DeFloatingNavBar), findsOneWidget);
+      expect(find.byType(NavigationRail), findsNothing);
+      final barWidth = tester
+          .getSize(
+            find
+                .descendant(
+                  of: find.byType(DeFloatingNavBar),
+                  matching: find.byType(DecoratedBox),
+                )
+                .first, // outer rounded container
+          )
+          .width;
+      expect(barWidth, lessThanOrEqualTo(560));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('affaires use a list/detail split', (tester) async {

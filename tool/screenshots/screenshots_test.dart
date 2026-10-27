@@ -70,6 +70,12 @@ void main() {
     await signIn(tester);
     await _shot(tester, 'phone_02_dashboard');
 
+    await tester.tap(find.byTooltip('Menu'));
+    await settle(tester);
+    await _shot(tester, 'phone_02b_drawer');
+    await tester.tapAt(const Offset(370, 400));
+    await settle(tester);
+
     await tester.tap(find.text('Affaires').last);
     await settle(tester);
     await _shot(tester, 'phone_03_affaires');
@@ -127,6 +133,12 @@ void main() {
     await _shot(tester, 'tablet_01_login');
     await signIn(tester);
     await _shot(tester, 'tablet_02_dashboard');
+
+    await tester.tap(find.byTooltip('Menu'));
+    await settle(tester);
+    await _shot(tester, 'tablet_02b_drawer');
+    await tester.tapAt(const Offset(1000, 400));
+    await settle(tester);
 
     await tester.tap(find.text('Affaires').last);
     await settle(tester);

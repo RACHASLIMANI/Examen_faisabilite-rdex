@@ -28,6 +28,7 @@ class DemoAuthRepository implements AuthRepository {
       fullName: 'Ingénieur Démo',
       structure: 'Agence démo',
       role: 'Ingénieur',
+      direction: 'Direction régionale (démo)',
     );
   }
 

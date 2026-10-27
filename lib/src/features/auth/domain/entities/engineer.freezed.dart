@@ -19,6 +19,10 @@ mixin _$Engineer {
   String get structure;
   String get role;
 
+  /// Directorate. Optional: not part of any known user payload yet, so it
+  /// is only displayed when a data source actually provides it.
+  String? get direction;
+
   /// Create a copy of Engineer
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -40,17 +44,19 @@ mixin _$Engineer {
                 other.fullName == fullName) &&
             (identical(other.structure, structure) ||
                 other.structure == structure) &&
-            (identical(other.role, role) || other.role == role));
+            (identical(other.role, role) || other.role == role) &&
+            (identical(other.direction, direction) ||
+                other.direction == direction));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode =>
-      Object.hash(runtimeType, matricule, fullName, structure, role);
+      Object.hash(runtimeType, matricule, fullName, structure, role, direction);
 
   @override
   String toString() {
-    return 'Engineer(matricule: $matricule, fullName: $fullName, structure: $structure, role: $role)';
+    return 'Engineer(matricule: $matricule, fullName: $fullName, structure: $structure, role: $role, direction: $direction)';
   }
 }
 
@@ -59,7 +65,12 @@ abstract mixin class $EngineerCopyWith<$Res> {
   factory $EngineerCopyWith(Engineer value, $Res Function(Engineer) _then) =
       _$EngineerCopyWithImpl;
   @useResult
-  $Res call({String matricule, String fullName, String structure, String role});
+  $Res call(
+      {String matricule,
+      String fullName,
+      String structure,
+      String role,
+      String? direction});
 }
 
 /// @nodoc
@@ -78,6 +89,7 @@ class _$EngineerCopyWithImpl<$Res> implements $EngineerCopyWith<$Res> {
     Object? fullName = null,
     Object? structure = null,
     Object? role = null,
+    Object? direction = freezed,
   }) {
     return _then(_self.copyWith(
       matricule: null == matricule
@@ -96,6 +108,10 @@ class _$EngineerCopyWithImpl<$Res> implements $EngineerCopyWith<$Res> {
           ? _self.role
           : role // ignore: cast_nullable_to_non_nullable
               as String,
+      direction: freezed == direction
+          ? _self.direction
+          : direction // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }
@@ -193,16 +209,16 @@ extension EngineerPatterns on Engineer {
 
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>(
-    TResult Function(
-            String matricule, String fullName, String structure, String role)?
+    TResult Function(String matricule, String fullName, String structure,
+            String role, String? direction)?
         $default, {
     required TResult orElse(),
   }) {
     final _that = this;
     switch (_that) {
       case _Engineer() when $default != null:
-        return $default(
-            _that.matricule, _that.fullName, _that.structure, _that.role);
+        return $default(_that.matricule, _that.fullName, _that.structure,
+            _that.role, _that.direction);
       case _:
         return orElse();
     }
@@ -223,15 +239,15 @@ extension EngineerPatterns on Engineer {
 
   @optionalTypeArgs
   TResult when<TResult extends Object?>(
-    TResult Function(
-            String matricule, String fullName, String structure, String role)
+    TResult Function(String matricule, String fullName, String structure,
+            String role, String? direction)
         $default,
   ) {
     final _that = this;
     switch (_that) {
       case _Engineer():
-        return $default(
-            _that.matricule, _that.fullName, _that.structure, _that.role);
+        return $default(_that.matricule, _that.fullName, _that.structure,
+            _that.role, _that.direction);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -251,15 +267,15 @@ extension EngineerPatterns on Engineer {
 
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>(
-    TResult? Function(
-            String matricule, String fullName, String structure, String role)?
+    TResult? Function(String matricule, String fullName, String structure,
+            String role, String? direction)?
         $default,
   ) {
     final _that = this;
     switch (_that) {
       case _Engineer() when $default != null:
-        return $default(
-            _that.matricule, _that.fullName, _that.structure, _that.role);
+        return $default(_that.matricule, _that.fullName, _that.structure,
+            _that.role, _that.direction);
       case _:
         return null;
     }
@@ -273,7 +289,8 @@ class _Engineer implements Engineer {
       {required this.matricule,
       required this.fullName,
       required this.structure,
-      required this.role});
+      required this.role,
+      this.direction});
   factory _Engineer.fromJson(Map<String, dynamic> json) =>
       _$EngineerFromJson(json);
 
@@ -285,6 +302,11 @@ class _Engineer implements Engineer {
   final String structure;
   @override
   final String role;
+
+  /// Directorate. Optional: not part of any known user payload yet, so it
+  /// is only displayed when a data source actually provides it.
+  @override
+  final String? direction;
 
   /// Create a copy of Engineer
   /// with the given fields replaced by the non-null parameter values.
@@ -312,17 +334,19 @@ class _Engineer implements Engineer {
                 other.fullName == fullName) &&
             (identical(other.structure, structure) ||
                 other.structure == structure) &&
-            (identical(other.role, role) || other.role == role));
+            (identical(other.role, role) || other.role == role) &&
+            (identical(other.direction, direction) ||
+                other.direction == direction));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode =>
-      Object.hash(runtimeType, matricule, fullName, structure, role);
+      Object.hash(runtimeType, matricule, fullName, structure, role, direction);
 
   @override
   String toString() {
-    return 'Engineer(matricule: $matricule, fullName: $fullName, structure: $structure, role: $role)';
+    return 'Engineer(matricule: $matricule, fullName: $fullName, structure: $structure, role: $role, direction: $direction)';
   }
 }
 
@@ -333,7 +357,12 @@ abstract mixin class _$EngineerCopyWith<$Res>
       __$EngineerCopyWithImpl;
   @override
   @useResult
-  $Res call({String matricule, String fullName, String structure, String role});
+  $Res call(
+      {String matricule,
+      String fullName,
+      String structure,
+      String role,
+      String? direction});
 }
 
 /// @nodoc
@@ -352,6 +381,7 @@ class __$EngineerCopyWithImpl<$Res> implements _$EngineerCopyWith<$Res> {
     Object? fullName = null,
     Object? structure = null,
     Object? role = null,
+    Object? direction = freezed,
   }) {
     return _then(_Engineer(
       matricule: null == matricule
@@ -370,6 +400,10 @@ class __$EngineerCopyWithImpl<$Res> implements _$EngineerCopyWith<$Res> {
           ? _self.role
           : role // ignore: cast_nullable_to_non_nullable
               as String,
+      direction: freezed == direction
+          ? _self.direction
+          : direction // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }

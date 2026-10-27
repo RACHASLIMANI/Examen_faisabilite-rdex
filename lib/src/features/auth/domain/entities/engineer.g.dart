@@ -15,6 +15,7 @@ _Engineer _$EngineerFromJson(Map<String, dynamic> json) => $checkedCreate(
           fullName: $checkedConvert('fullName', (v) => v as String),
           structure: $checkedConvert('structure', (v) => v as String),
           role: $checkedConvert('role', (v) => v as String),
+          direction: $checkedConvert('direction', (v) => v as String?),
         );
         return val;
       },
@@ -25,4 +26,5 @@ Map<String, dynamic> _$EngineerToJson(_Engineer instance) => <String, dynamic>{
       'fullName': instance.fullName,
       'structure': instance.structure,
       'role': instance.role,
+      'direction': instance.direction,
     };

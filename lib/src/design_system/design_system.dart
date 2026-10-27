@@ -3,6 +3,7 @@ library;
 
 export 'breakpoints.dart';
 export 'components/feedback.dart';
+export 'components/floating_nav_bar.dart';
 export 'components/search_bar.dart';
 export 'components/status.dart';
 export 'components/surfaces.dart';

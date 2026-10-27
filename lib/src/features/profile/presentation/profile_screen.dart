@@ -5,8 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/connectivity/connectivity_controller.dart';
 import '../../../core/di/core_providers.dart';
 import '../../../design_system/design_system.dart';
+import '../../../core/config/app_info.dart';
 import '../../auth/presentation/providers/session_controller.dart';
-import '../../synchronization/presentation/sync_controller.dart';
+import 'sign_out.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -17,38 +18,6 @@ class ProfileScreen extends ConsumerWidget {
     'en': 'English',
     'es': 'Español',
   };
-
-  Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
-    final unsynced = ref.read(syncOverviewProvider).queue.length;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('profile.sign_out_title'.tr()),
-        content: Text(
-          unsynced > 0
-              ? 'profile.sign_out_unsynced'.tr(namedArgs: {'n': '$unsynced'})
-              : 'profile.sign_out_message'.tr(),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text('common.cancel'.tr()),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Theme.of(context).colorScheme.onError,
-            ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text('profile.sign_out'.tr()),
-          ),
-        ],
-      ),
-    );
-    if (confirmed ?? false) {
-      await ref.read(sessionProvider.notifier).signOut();
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -131,7 +100,7 @@ class ProfileScreen extends ConsumerWidget {
                 DeKeyValue(label: 'profile.app'.tr(), value: 'app.name'.tr()),
                 DeKeyValue(
                     label: 'profile.version'.tr(),
-                    value: '1.0.0+1',
+                    value: kAppVersion,
                     mono: true),
                 DeKeyValue(
                   label: 'profile.environment'.tr(),
@@ -152,7 +121,7 @@ class ProfileScreen extends ConsumerWidget {
             style: OutlinedButton.styleFrom(
               foregroundColor: Theme.of(context).colorScheme.error,
             ),
-            onPressed: () => _confirmSignOut(context, ref),
+            onPressed: () => confirmSignOut(context, ref),
             icon: const Icon(Icons.logout_rounded),
             label: Text('profile.sign_out'.tr()),
           ),

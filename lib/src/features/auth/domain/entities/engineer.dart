@@ -11,6 +11,10 @@ abstract class Engineer with _$Engineer {
     required String fullName,
     required String structure,
     required String role,
+
+    /// Directorate. Optional: not part of any known user payload yet, so it
+    /// is only displayed when a data source actually provides it.
+    String? direction,
   }) = _Engineer;
 
   factory Engineer.fromJson(Map<String, dynamic> json) =>

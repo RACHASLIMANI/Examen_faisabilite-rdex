@@ -1,4 +1,5 @@
 {
+  "drawer": { "menu": "Menu", "professional_info": "Informations professionnelles", "function": "Fonction", "structure": "Structure", "direction": "Direction", "matricule": "Matricule", "shortcuts": "Raccourcis", "settings": "Paramètres", "version": "Version {v}" },
   "app": {
     "name": "Diagnostic & Expertise",
     "short_name": "Diagnostic & Expertise"

@@ -51,7 +51,9 @@ skills and agents: `../CLAUDE.md` and `../.claude/`. Detailed architecture and c
 ## UI rules
 
 - Use design-system tokens/components; no hex colors or magic numbers in feature UI.
-- Layouts: bottom bar < 600 dp, NavigationRail 600–1023, extended rail ≥ 1024.
+- Navigation (user decision): rounded floating bottom bar (`DeFloatingNavBar`, max 560 dp wide)
+  on every screen size + left `AccountDrawer` (session data only; missing fields hidden).
+  Breakpoints 600 / 1024 still drive page layouts (e.g. affaires list/detail split ≥ 1024).
 - 48 dp touch targets, AA contrast, text scale up to 1.3, RTL (ar) supported.
 - Demo/test content and non-prod flavors are visibly tagged (`DEV · DÉMO`).
 - Scaffold `App*` kit (`lib/src/shared/widgets/ui/app/`) remains available; debug gallery at

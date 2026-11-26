@@ -145,9 +145,9 @@ void main() {
       expect(await failureFor(_FakeAdapter(status: 409)), isA<ApiConflict>());
     });
 
-    test('422 → ApiRejected (not retryable)', () async {
+    test('422 → ApiValidation (not retryable)', () async {
       final f = await failureFor(_FakeAdapter(status: 422));
-      expect(f, isA<ApiRejected>());
+      expect(f, isA<ApiValidation>());
       expect(f.isRetryable, isFalse);
     });
 

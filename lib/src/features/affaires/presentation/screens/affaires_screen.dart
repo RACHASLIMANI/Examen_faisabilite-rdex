@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../design_system/design_system.dart';
 import '../../../../routing/app_routes.dart';
+import '../../../visites/presentation/start_visite_for_site.dart';
 import '../../domain/entities/affaire.dart';
 import '../providers/affaires_providers.dart';
 import 'affaire_detail_screen.dart';
@@ -19,6 +20,34 @@ class AffairesScreen extends ConsumerStatefulWidget {
 class _AffairesScreenState extends ConsumerState<AffairesScreen> {
   /// Selection used by the list/detail split on expanded screens.
   String? _selected;
+
+  /// Guards against a second tap while a visit form is being opened.
+  bool _opening = false;
+
+  /// A single-site affair opens the visit form of that site directly
+  /// (creates the draft, or reopens the unsent one); with several sites the
+  /// affair detail lets the engineer pick the site (user decision
+  /// 2026-11-12).
+  Future<void> _open(Affaire a, {required bool split}) async {
+    if (a.sites.length != 1) {
+      split
+          ? setState(() => _selected = a.code)
+          : context.go(AppRoutes.affaire(a.code));
+      return;
+    }
+    if (_opening) return;
+    _opening = true;
+    try {
+      await startVisiteForAffaireSite(
+        context,
+        ref,
+        affaire: a,
+        site: a.sites.single,
+      );
+    } finally {
+      _opening = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -77,9 +106,7 @@ class _AffairesScreenState extends ConsumerState<AffairesScreen> {
                       affaire: a,
                       ficheCount: counts[a.code] ?? 0,
                       selected: split && _selected == a.code,
-                      onTap: () => split
-                          ? setState(() => _selected = a.code)
-                          : context.go(AppRoutes.affaire(a.code)),
+                      onTap: () => _open(a, split: split),
                     );
                   },
                 );

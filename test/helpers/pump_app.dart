@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +7,7 @@ import 'package:visite_pre_rdex/src/app.dart';
 import 'package:visite_pre_rdex/src/core/config/app_environment.dart';
 import 'package:visite_pre_rdex/src/core/config/flavor.dart';
 import 'package:visite_pre_rdex/src/core/di/injection.dart';
+import 'package:visite_pre_rdex/src/features/visites/data/local/visite_local_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -28,6 +31,13 @@ Future<void> pumpApp(
   await getIt.reset();
   await configureDependencies(testEnvironment);
   addTearDown(getIt.reset);
+  // path_provider has no plugin in widget tests (its call never answers):
+  // reports' photos and legacy drafts use a temporary folder instead.
+  final documents = Directory.systemTemp.createTempSync('rdex_test');
+  addTearDown(() => documents.deleteSync(recursive: true));
+  getIt
+    ..unregister<VisitesDirectory>()
+    ..registerSingleton<VisitesDirectory>(_TempVisitesDirectory(documents));
 
   tester.view
     ..physicalSize = size
@@ -77,4 +87,13 @@ Future<void> signIn(WidgetTester tester) async {
   await tester.enterText(find.byType(TextFormField).at(1), 'secret');
   await tester.tap(find.byType(FilledButton));
   await settle(tester);
+}
+
+class _TempVisitesDirectory implements VisitesDirectory {
+  _TempVisitesDirectory(this.dir);
+
+  final Directory dir;
+
+  @override
+  Future<Directory> resolve() async => dir;
 }

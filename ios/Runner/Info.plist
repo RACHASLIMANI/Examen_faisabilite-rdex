@@ -45,5 +45,9 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Les photos de la visite préliminaire sont prises avec l'appareil photo.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Les photos de la visite préliminaire peuvent être choisies dans la galerie.</string>
 </dict>
 </plist>

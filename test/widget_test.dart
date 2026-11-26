@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:visite_pre_rdex/src/design_system/design_system.dart';
 import 'package:visite_pre_rdex/src/features/affaires/presentation/screens/affaires_screen.dart';
 import 'package:visite_pre_rdex/src/features/dashboard/presentation/dashboard_screen.dart';
-import 'package:visite_pre_rdex/src/features/fiches/presentation/screens/fiches_screen.dart';
+import 'package:visite_pre_rdex/src/features/visites/presentation/screens/new_visite_screen.dart';
+import 'package:visite_pre_rdex/src/features/visites/presentation/screens/visite_editor_screen.dart';
+import 'package:visite_pre_rdex/src/features/visites/presentation/screens/visites_screen.dart';
 import 'package:visite_pre_rdex/src/features/profile/presentation/account_drawer.dart';
 import 'package:visite_pre_rdex/src/features/synchronization/presentation/sync_screen.dart';
 import 'package:visite_pre_rdex/src/routing/app_shell.dart';
@@ -46,16 +48,16 @@ void main() {
       await signIn(tester);
       final expectedScreen = {
         'Affaires': AffairesScreen,
-        'Fiches': FichesScreen,
+        'Visite': VisitesScreen,
         'Synchro': SyncScreen,
         'Accueil': DashboardScreen,
       };
-      // Bar slots: Accueil 0, Affaires 1, (+ new fiche) 2, Fiches 3, Synchro 4.
+      // Bar slots: Accueil 0, Affaires 1, Fiches 2 (accent circle), Synchro 3.
       for (final (i, tab) in [
         (0, 'Accueil'),
         (1, 'Affaires'),
-        (3, 'Fiches'),
-        (4, 'Synchro'),
+        (2, 'Visite'),
+        (3, 'Synchro'),
       ].reversed) {
         await tester.tap(
           find.descendant(
@@ -72,26 +74,44 @@ void main() {
       }
     });
 
-    testWidgets('central + opens the new fiche sheet without changing tab', (
+    testWidgets('bar has 4 destinations, Fiches as the accent circle', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await signIn(tester);
+      final bar = tester.widget<DeFloatingNavBar>(
+        find.byType(DeFloatingNavBar),
+      );
+      expect(
+        bar.items.map((i) => i.label),
+        ['Accueil', 'Affaires', 'Visite', 'Synchro'],
+      );
+      expect(
+        bar.items.map((i) => i.emphasized),
+        [false, false, true, false],
+      );
+    });
+
+    testWidgets(
+        'dashboard shortcut opens the affair selection, emergency first', (
       tester,
     ) async {
       await pumpApp(tester);
       await signIn(tester);
       await tester.tap(
         find.descendant(
-          of: find.byType(DeFloatingNavBar),
+          of: find.byType(DeShortcutCircles),
           matching: find.text('Nouvelle'),
         ),
       );
       await settle(tester);
-      expect(find.text('Choisissez l\'affaire puis le site concerné.'),
-          findsOneWidget);
-      expect(
-        tester
-            .widget<DeFloatingNavBar>(find.byType(DeFloatingNavBar))
-            .selectedIndex,
-        0,
+      expect(find.byType(NewVisiteScreen), findsOneWidget);
+      final emergency = tester.getTopLeft(
+        find.text('Création fiche (Cas d\'urgence)'),
       );
+      final firstAffair = tester.getTopLeft(find.byType(ActionChip).first);
+      expect(emergency.dy, lessThan(firstAffair.dy), reason: 'on top');
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('dashboard shows Dima-style statistic cards from real data', (
@@ -101,8 +121,8 @@ void main() {
       await signIn(tester);
       expect(find.byType(DeStatGrid), findsOneWidget);
       expect(find.byType(DeShortcutCircles), findsOneWidget);
-      // Demo data: 2 drafts (DE-L-0001, URG-L-0002) and 6 affairs.
-      expect(find.bySemanticsLabel(RegExp(r'^Fiches brouillon: 2,')),
+      // Visits database starts empty in demo mode; 6 demo affairs.
+      expect(find.bySemanticsLabel(RegExp(r'^Fiches brouillon: 0,')),
           findsOneWidget);
       expect(find.bySemanticsLabel(RegExp(r'^Affaires affectées: 6,')),
           findsOneWidget);
@@ -153,28 +173,33 @@ void main() {
     testWidgets('every tab renders without overflow', (tester) async {
       await pumpApp(tester);
       await signIn(tester);
-      for (final tab in ['Affaires', 'Fiches', 'Synchro', 'Accueil']) {
+      for (final tab in ['Affaires', 'Visite', 'Synchro', 'Accueil']) {
         await tester.tap(find.text(tab).last);
         await settle(tester);
         expect(tester.takeException(), isNull, reason: 'tab $tab');
       }
     });
 
-    testWidgets('opening a draft shows the test-form warning', (tester) async {
-      await pumpApp(tester);
-      await signIn(tester);
-      await tester.tap(find.text('Fiches').last);
-      await settle(tester);
+    Future<void> openEmergencyFiche(WidgetTester tester) async {
       await tester.tap(
         find.descendant(
-          of: find.byType(FichesScreen),
-          matching: find.textContaining('DE-L-0001'),
+          of: find.byType(DeShortcutCircles),
+          matching: find.text('Nouvelle'),
         ),
       );
       await settle(tester);
-      await tester.tap(find.text('Continuer la saisie'));
-      await settle(tester);
-      expect(find.text('Formulaire de test — non officiel'), findsOneWidget);
+      await tester.tap(find.text('Création fiche (Cas d\'urgence)'));
+      await settle(tester, 30);
+    }
+
+    testWidgets('an emergency fiche opens the 7-step form', (tester) async {
+      await pumpApp(tester);
+      await signIn(tester);
+      await openEmergencyFiche(tester);
+      expect(find.byType(VisiteEditorScreen), findsOneWidget);
+      expect(find.textContaining('URG-'), findsWidgets);
+      expect(find.text('1. Informations générales'), findsOneWidget);
+      expect(find.text('Enregistrer'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -184,15 +209,7 @@ void main() {
       // Regression: a Center in DeBottomActionBar took the full height.
       await pumpApp(tester);
       await signIn(tester);
-      await tester.tap(find.text('Fiches').last);
-      await settle(tester);
-      await tester.tap(
-        find.descendant(
-          of: find.byType(FichesScreen),
-          matching: find.textContaining('DE-L-0001'),
-        ),
-      );
-      await settle(tester);
+      await openEmergencyFiche(tester);
       final body = tester.getSize(find.byType(DePageBody));
       expect(body.height, greaterThan(400));
     });
@@ -221,7 +238,7 @@ void main() {
           await pumpApp(tester, size: size, textScale: scale);
           await signIn(tester);
           expect(tester.takeException(), isNull, reason: 'dashboard');
-          for (final tab in ['Affaires', 'Fiches', 'Synchro', 'Accueil']) {
+          for (final tab in ['Affaires', 'Visite', 'Synchro', 'Accueil']) {
             await tester.tap(
               find.descendant(
                 of: find.byType(DeFloatingNavBar),

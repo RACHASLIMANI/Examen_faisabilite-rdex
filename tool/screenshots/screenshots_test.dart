@@ -7,7 +7,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:visite_pre_rdex/src/features/fiches/presentation/screens/fiches_screen.dart';
+import 'package:visite_pre_rdex/src/design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../test/helpers/pump_app.dart';
@@ -55,16 +55,25 @@ Future<void> _shot(WidgetTester tester, String name) async {
   );
 }
 
-Future<void> _openFiche(WidgetTester tester, String reference) async {
-  await tester.tap(find.text('Fiches').last);
-  await settle(tester);
+/// Creates an emergency fiche (dashboard "Nouvelle" shortcut, then
+/// "Création fiche (Cas d'urgence)") and lands on step 1 of the 7-step form.
+Future<void> _newEmergencyFiche(WidgetTester tester) async {
   await tester.tap(
     find.descendant(
-      of: find.byType(FichesScreen),
-      matching: find.textContaining(reference),
+      of: find.byType(DeFloatingNavBar),
+      matching: find.text('Accueil'),
     ),
   );
   await settle(tester);
+  await tester.tap(
+    find.descendant(
+      of: find.byType(DeShortcutCircles),
+      matching: find.text('Nouvelle'),
+    ),
+  );
+  await settle(tester);
+  await tester.tap(find.text("Création fiche (Cas d'urgence)"));
+  await settle(tester, 30);
 }
 
 void main() {
@@ -86,38 +95,20 @@ void main() {
     await settle(tester);
     await _shot(tester, 'phone_03_affaires');
 
-    await tester.tap(find.text('Fiches').last);
+    await tester.tap(find.text('Visite').last);
     await settle(tester);
     await _shot(tester, 'phone_04_fiches');
 
-    await _openFiche(tester, 'DE-L-0001');
-    await _shot(tester, 'phone_05_fiche_detail');
+    await _newEmergencyFiche(tester);
+    await _shot(tester, 'phone_05_editor_generales');
 
-    await tester.tap(find.text('Continuer la saisie'));
+    await tester.tap(find.byType(FilledButton).last);
     await settle(tester);
-    await _shot(tester, 'phone_06_editor_section1');
+    await _shot(tester, 'phone_06_editor_references');
 
-    await tester.tap(find.textContaining('Suivant').last);
+    await tester.tap(find.text('7. Perspectives'));
     await settle(tester);
-    await _shot(tester, 'phone_07_editor_findings');
-
-    for (var i = 0; i < 3; i++) {
-      await tester.tap(find.textContaining('Suivant').last);
-      await settle(tester);
-    }
-    await _shot(tester, 'phone_08_editor_conclusion');
-
-    await tester.tap(find.text('Signer'));
-    await settle(tester);
-    final pad = tester.getRect(find.bySemanticsLabel('Zone de signature'));
-    final gesture =
-        await tester.startGesture(pad.centerLeft + const Offset(30, 10));
-    for (var i = 1; i <= 12; i++) {
-      await gesture.moveBy(Offset(18, i.isEven ? -22 : 22));
-    }
-    await gesture.up();
-    await settle(tester, 3);
-    await _shot(tester, 'phone_09_signature_pad');
+    await _shot(tester, 'phone_07_editor_perspectives');
   });
 
   testWidgets('phone sync + emergency', (tester) async {
@@ -152,10 +143,8 @@ void main() {
     await settle(tester);
     await _shot(tester, 'tablet_03_affaires_split');
 
-    await _openFiche(tester, 'DE-L-0001');
-    await tester.tap(find.text('Continuer la saisie'));
-    await settle(tester);
-    await tester.tap(find.text('Constats (test)').first);
+    await _newEmergencyFiche(tester);
+    await tester.tap(find.text('2. Références'));
     await settle(tester);
     await _shot(tester, 'tablet_04_editor');
   });

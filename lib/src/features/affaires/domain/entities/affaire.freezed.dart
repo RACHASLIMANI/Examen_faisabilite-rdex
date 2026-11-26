@@ -21,6 +21,11 @@ mixin _$Affaire {
   int get year;
   List<Site> get sites;
 
+  /// Maître d'ouvrage (client) and operation title, when the source
+  /// provides them (RDEX `AffaireResource`).
+  String? get clientName;
+  String? get operationTitle;
+
   /// Create a copy of Affaire
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -41,17 +46,29 @@ mixin _$Affaire {
             (identical(other.agency, agency) || other.agency == agency) &&
             (identical(other.region, region) || other.region == region) &&
             (identical(other.year, year) || other.year == year) &&
-            const DeepCollectionEquality().equals(other.sites, sites));
+            const DeepCollectionEquality().equals(other.sites, sites) &&
+            (identical(other.clientName, clientName) ||
+                other.clientName == clientName) &&
+            (identical(other.operationTitle, operationTitle) ||
+                other.operationTitle == operationTitle));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, code, title, agency, region,
-      year, const DeepCollectionEquality().hash(sites));
+  int get hashCode => Object.hash(
+      runtimeType,
+      code,
+      title,
+      agency,
+      region,
+      year,
+      const DeepCollectionEquality().hash(sites),
+      clientName,
+      operationTitle);
 
   @override
   String toString() {
-    return 'Affaire(code: $code, title: $title, agency: $agency, region: $region, year: $year, sites: $sites)';
+    return 'Affaire(code: $code, title: $title, agency: $agency, region: $region, year: $year, sites: $sites, clientName: $clientName, operationTitle: $operationTitle)';
   }
 }
 
@@ -66,7 +83,9 @@ abstract mixin class $AffaireCopyWith<$Res> {
       String agency,
       String region,
       int year,
-      List<Site> sites});
+      List<Site> sites,
+      String? clientName,
+      String? operationTitle});
 }
 
 /// @nodoc
@@ -87,6 +106,8 @@ class _$AffaireCopyWithImpl<$Res> implements $AffaireCopyWith<$Res> {
     Object? region = null,
     Object? year = null,
     Object? sites = null,
+    Object? clientName = freezed,
+    Object? operationTitle = freezed,
   }) {
     return _then(_self.copyWith(
       code: null == code
@@ -113,6 +134,14 @@ class _$AffaireCopyWithImpl<$Res> implements $AffaireCopyWith<$Res> {
           ? _self.sites
           : sites // ignore: cast_nullable_to_non_nullable
               as List<Site>,
+      clientName: freezed == clientName
+          ? _self.clientName
+          : clientName // ignore: cast_nullable_to_non_nullable
+              as String?,
+      operationTitle: freezed == operationTitle
+          ? _self.operationTitle
+          : operationTitle // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }
@@ -210,8 +239,15 @@ extension AffairePatterns on Affaire {
 
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>(
-    TResult Function(String code, String title, String agency, String region,
-            int year, List<Site> sites)?
+    TResult Function(
+            String code,
+            String title,
+            String agency,
+            String region,
+            int year,
+            List<Site> sites,
+            String? clientName,
+            String? operationTitle)?
         $default, {
     required TResult orElse(),
   }) {
@@ -219,7 +255,7 @@ extension AffairePatterns on Affaire {
     switch (_that) {
       case _Affaire() when $default != null:
         return $default(_that.code, _that.title, _that.agency, _that.region,
-            _that.year, _that.sites);
+            _that.year, _that.sites, _that.clientName, _that.operationTitle);
       case _:
         return orElse();
     }
@@ -240,15 +276,22 @@ extension AffairePatterns on Affaire {
 
   @optionalTypeArgs
   TResult when<TResult extends Object?>(
-    TResult Function(String code, String title, String agency, String region,
-            int year, List<Site> sites)
+    TResult Function(
+            String code,
+            String title,
+            String agency,
+            String region,
+            int year,
+            List<Site> sites,
+            String? clientName,
+            String? operationTitle)
         $default,
   ) {
     final _that = this;
     switch (_that) {
       case _Affaire():
         return $default(_that.code, _that.title, _that.agency, _that.region,
-            _that.year, _that.sites);
+            _that.year, _that.sites, _that.clientName, _that.operationTitle);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -268,15 +311,22 @@ extension AffairePatterns on Affaire {
 
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>(
-    TResult? Function(String code, String title, String agency, String region,
-            int year, List<Site> sites)?
+    TResult? Function(
+            String code,
+            String title,
+            String agency,
+            String region,
+            int year,
+            List<Site> sites,
+            String? clientName,
+            String? operationTitle)?
         $default,
   ) {
     final _that = this;
     switch (_that) {
       case _Affaire() when $default != null:
         return $default(_that.code, _that.title, _that.agency, _that.region,
-            _that.year, _that.sites);
+            _that.year, _that.sites, _that.clientName, _that.operationTitle);
       case _:
         return null;
     }
@@ -292,7 +342,9 @@ class _Affaire extends Affaire {
       required this.agency,
       required this.region,
       required this.year,
-      required final List<Site> sites})
+      required final List<Site> sites,
+      this.clientName,
+      this.operationTitle})
       : _sites = sites,
         super._();
   factory _Affaire.fromJson(Map<String, dynamic> json) =>
@@ -315,6 +367,13 @@ class _Affaire extends Affaire {
     // ignore: implicit_dynamic_type
     return EqualUnmodifiableListView(_sites);
   }
+
+  /// Maître d'ouvrage (client) and operation title, when the source
+  /// provides them (RDEX `AffaireResource`).
+  @override
+  final String? clientName;
+  @override
+  final String? operationTitle;
 
   /// Create a copy of Affaire
   /// with the given fields replaced by the non-null parameter values.
@@ -341,17 +400,29 @@ class _Affaire extends Affaire {
             (identical(other.agency, agency) || other.agency == agency) &&
             (identical(other.region, region) || other.region == region) &&
             (identical(other.year, year) || other.year == year) &&
-            const DeepCollectionEquality().equals(other._sites, _sites));
+            const DeepCollectionEquality().equals(other._sites, _sites) &&
+            (identical(other.clientName, clientName) ||
+                other.clientName == clientName) &&
+            (identical(other.operationTitle, operationTitle) ||
+                other.operationTitle == operationTitle));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, code, title, agency, region,
-      year, const DeepCollectionEquality().hash(_sites));
+  int get hashCode => Object.hash(
+      runtimeType,
+      code,
+      title,
+      agency,
+      region,
+      year,
+      const DeepCollectionEquality().hash(_sites),
+      clientName,
+      operationTitle);
 
   @override
   String toString() {
-    return 'Affaire(code: $code, title: $title, agency: $agency, region: $region, year: $year, sites: $sites)';
+    return 'Affaire(code: $code, title: $title, agency: $agency, region: $region, year: $year, sites: $sites, clientName: $clientName, operationTitle: $operationTitle)';
   }
 }
 
@@ -367,7 +438,9 @@ abstract mixin class _$AffaireCopyWith<$Res> implements $AffaireCopyWith<$Res> {
       String agency,
       String region,
       int year,
-      List<Site> sites});
+      List<Site> sites,
+      String? clientName,
+      String? operationTitle});
 }
 
 /// @nodoc
@@ -388,6 +461,8 @@ class __$AffaireCopyWithImpl<$Res> implements _$AffaireCopyWith<$Res> {
     Object? region = null,
     Object? year = null,
     Object? sites = null,
+    Object? clientName = freezed,
+    Object? operationTitle = freezed,
   }) {
     return _then(_Affaire(
       code: null == code
@@ -414,6 +489,14 @@ class __$AffaireCopyWithImpl<$Res> implements _$AffaireCopyWith<$Res> {
           ? _self._sites
           : sites // ignore: cast_nullable_to_non_nullable
               as List<Site>,
+      clientName: freezed == clientName
+          ? _self.clientName
+          : clientName // ignore: cast_nullable_to_non_nullable
+              as String?,
+      operationTitle: freezed == operationTitle
+          ? _self.operationTitle
+          : operationTitle // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }

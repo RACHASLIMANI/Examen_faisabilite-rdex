@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -11,9 +11,14 @@ import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/fiches/presentation/screens/emergency_fiche_screen.dart';
 import '../features/fiches/presentation/screens/fiche_detail_screen.dart';
 import '../features/fiches/presentation/screens/fiche_editor_screen.dart';
-import '../features/fiches/presentation/screens/fiches_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/synchronization/presentation/sync_screen.dart';
+import '../features/visites/domain/rules/engineer_completeness.dart';
+import '../features/visites/presentation/screens/new_visite_screen.dart';
+import '../features/visites/presentation/screens/visite_detail_screen.dart';
+import '../features/visites/presentation/screens/visite_editor_screen.dart';
+import '../features/visites/presentation/screens/visite_pdf_screen.dart';
+import '../features/visites/presentation/screens/visites_screen.dart';
 import '../middleware/app_route_observer.dart';
 import '../shared/widgets/ui/ui_showcase_screen.dart';
 import 'app_routes.dart';
@@ -77,7 +82,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.fiches,
-                builder: (context, state) => const FichesScreen(),
+                // "Fiches" = preliminary visit reports (RDEX). The generic D&E
+                // demo fiche screens stay reachable by their own routes.
+                builder: (context, state) => const VisitesScreen(),
                 routes: [
                   GoRoute(
                     path: ':id',
@@ -108,6 +115,41 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.emergencyFiche,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const EmergencyFicheScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.visites,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => Scaffold(
+          appBar: AppBar(),
+          body: const VisitesScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.visiteNew,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const NewVisiteScreen(),
+      ),
+      GoRoute(
+        path: '${AppRoutes.visites}/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) =>
+            VisiteDetailScreen(localId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '${AppRoutes.visites}/:id/edit',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => VisiteEditorScreen(
+          localId: state.pathParameters['id']!,
+          reveal: state.extra is CompletenessStep
+              ? state.extra! as CompletenessStep
+              : null,
+        ),
+      ),
+      GoRoute(
+        path: '${AppRoutes.visites}/:id/pdf',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) =>
+            VisitePdfScreen(localId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: AppRoutes.profile,

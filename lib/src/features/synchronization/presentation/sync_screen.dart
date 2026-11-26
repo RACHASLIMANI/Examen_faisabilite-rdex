@@ -7,8 +7,9 @@ import '../../../core/connectivity/connectivity_controller.dart';
 import '../../../core/di/core_providers.dart';
 import '../../../design_system/design_system.dart';
 import '../../../routing/app_routes.dart';
-import '../../fiches/domain/entities/fiche.dart';
-import '../../fiches/presentation/widgets/fiche_badges.dart';
+import '../../visites/domain/entities/visite.dart';
+import '../../fiches/presentation/widgets/fiche_badges.dart' show relativeTime;
+import '../../visites/presentation/widgets/visite_badges.dart';
 import '../domain/sync_overview.dart';
 import 'sync_controller.dart';
 
@@ -70,7 +71,6 @@ class SyncScreen extends ConsumerWidget {
         DeOverline('sync.queue'.tr()),
         if (overview.queue.isEmpty)
           DeInfoBanner(
-            tone: DeToneKind.success,
             icon: Icons.cloud_done_outlined,
             message: 'sync.queue_empty'.tr(),
           )
@@ -79,9 +79,9 @@ class SyncScreen extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(vertical: DeSpace.xs),
             child: Column(
               children: [
-                for (final (i, fiche) in overview.queue.indexed) ...[
+                for (final (i, visite) in overview.queue.indexed) ...[
                   if (i > 0) Divider(color: context.status.line),
-                  _QueueRow(fiche: fiche),
+                  _QueueRow(visite: visite),
                 ],
               ],
             ),
@@ -91,7 +91,11 @@ class SyncScreen extends ConsumerWidget {
         if (overview.history.isEmpty)
           Text('sync.never'.tr(), style: text.bodySmall)
         else
-          for (final run in overview.history) _HistoryRow(run: run),
+          for (final run in overview.history) ...[
+            _HistoryRow(run: run),
+            if (run.errors.isNotEmpty || run.stoppedBy != null)
+              _RunErrors(run: run),
+          ],
       ],
     );
   }
@@ -166,7 +170,7 @@ class _HeroCard extends ConsumerWidget {
           ],
           const SizedBox(height: DeSpace.lg),
           FilledButton.icon(
-            onPressed: running || !online || todo == 0
+            onPressed: running || !online || overview.sendableCount == 0
                 ? null
                 : () => ref.read(syncControllerProvider.notifier).synchronize(),
             icon: running
@@ -216,34 +220,50 @@ class _Metric extends StatelessWidget {
 }
 
 class _QueueRow extends StatelessWidget {
-  const _QueueRow({required this.fiche});
+  const _QueueRow({required this.visite});
 
-  final Fiche fiche;
+  final VisiteDraft visite;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final title = fiche.isEmergency
-        ? fiche.emergency!.locationDescription
-        : fiche.context!.affaireTitle;
+    final error = visite.syncError;
     return ListTile(
-      onTap: () => context.go(AppRoutes.fiche(fiche.localId)),
-      title: Text(title,
-          style: text.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+      onTap: () => context.push(AppRoutes.visite(visite.localId)),
+      title: Text(
+        visite.context.affaireTitle ?? visite.context.affaireCode,
+        style: text.titleSmall,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(fiche.reference, style: deMono(context)),
-          if (fiche.syncError != null)
+          Text(
+            [visite.numeroLocal, visite.context.affaireCode]
+                .whereType<String>()
+                .join(' · '),
+            style: deMono(context),
+          ),
+          if (visite.needsAffaireLink)
             Text(
-              fiche.syncError!.tr(),
+              'visites.link_required'.tr(),
+              style: text.labelSmall?.copyWith(
+                color: context.status.warning.foreground,
+              ),
+            )
+          else if (visite.validationPending)
+            Text('visites.validation_queued'.tr(), style: text.labelSmall),
+          if (error != null)
+            Text(
+              visiteErrorText(error),
               style: text.labelSmall?.copyWith(
                 color: Theme.of(context).colorScheme.error,
               ),
             ),
         ],
       ),
-      trailing: FicheSyncPill(fiche.syncState),
+      trailing: VisiteSyncPill(visite.syncState),
     );
   }
 }
@@ -283,6 +303,32 @@ class _HistoryRow extends StatelessWidget {
             ),
           ),
           if (run.simulated) DeDemoTag('sync.simulated_tag'.tr()),
+        ],
+      ),
+    );
+  }
+}
+
+/// Errors of a run (server messages kept as-is).
+class _RunErrors extends StatelessWidget {
+  const _RunErrors({required this.run});
+
+  final SyncRunRecord run;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: Theme.of(context).colorScheme.error,
+        );
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 32, bottom: DeSpace.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (run.stoppedBy != null)
+            Text(visiteErrorText(run.stoppedBy!), style: style),
+          for (final (label, message) in run.errors)
+            Text('$label : ${visiteErrorText(message)}', style: style),
         ],
       ),
     );

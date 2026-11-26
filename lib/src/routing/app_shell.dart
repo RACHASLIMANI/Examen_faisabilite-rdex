@@ -5,9 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 
 import '../core/connectivity/connectivity_controller.dart';
-import '../core/di/core_providers.dart';
 import '../design_system/design_system.dart';
-import '../features/fiches/presentation/widgets/new_fiche_sheet.dart';
+import '../features/auth/presentation/providers/session_controller.dart';
 import '../features/profile/presentation/account_drawer.dart';
 import '../features/synchronization/presentation/sync_controller.dart';
 import 'app_routes.dart';
@@ -44,9 +43,13 @@ const _destinations = [
   ),
 ];
 
-/// Bottom-bar slot of the central "new fiche" action (between Affaires and
-/// Fiches), drawn as the filled accent circle like the Dima reference.
-const _centerSlot = 2;
+/// Branch drawn as the filled accent circle (Dima-style emphasis). It used to
+/// be a separate "new fiche" action; creation now lives on the Fiches page
+/// (FAB) and the dashboard shortcuts, so the Fiches tab carries the circle.
+const _emphasizedBranch = 2;
+
+/// Branch whose item shows the pending-sync badge.
+const _syncBranch = 3;
 
 /// Shared navigation shell (visual reference: Dima_app): menu ring button
 /// opening the left drawer, Dima-style bottom bar on every screen size.
@@ -65,10 +68,6 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final pending = ref.watch(syncOverviewProvider).queue.length;
     final branch = navigationShell.currentIndex;
-    // Bar slots: [0 Accueil, 1 Affaires, 2 (+), 3 Fiches, 4 Synchro].
-    int slotOf(int b) => b < _centerSlot ? b : b + 1;
-    int? branchOf(int slot) =>
-        slot == _centerSlot ? null : (slot < _centerSlot ? slot : slot - 1);
 
     final background = branch == 0
         ? DePalette.dashboardBackground
@@ -85,7 +84,7 @@ class AppShell extends ConsumerWidget {
               label: d.labelKey.tr(),
               icon: d.icon,
               selectedIcon: d.selectedIcon,
-              badgeCount: i == 3 ? pending : 0,
+              badgeCount: i == _syncBranch ? pending : 0,
             ),
         ],
       ),
@@ -101,31 +100,18 @@ class AppShell extends ConsumerWidget {
         ),
       ),
       bottomNavigationBar: DeFloatingNavBar(
-        selectedIndex: slotOf(branch),
-        onSelected: (slot) {
-          final target = branchOf(slot);
-          if (target == null) {
-            showNewFicheSheet(context);
-          } else {
-            _goBranch(target);
-          }
-        },
+        // Bar slots are the shell branches: Accueil, Affaires, Fiches, Synchro.
+        selectedIndex: branch,
+        onSelected: _goBranch,
         items: [
-          for (var slot = 0; slot < _destinations.length + 1; slot++)
-            if (slot == _centerSlot)
-              DeNavItem(
-                label: 'fiche.new_short'.tr(),
-                icon: IconsaxPlusLinear.add,
-                selectedIcon: IconsaxPlusLinear.add,
-                emphasized: true,
-              )
-            else
-              DeNavItem(
-                label: _destinations[branchOf(slot)!].labelKey.tr(),
-                icon: _destinations[branchOf(slot)!].icon,
-                selectedIcon: _destinations[branchOf(slot)!].selectedIcon,
-                badgeCount: branchOf(slot) == 3 ? pending : 0,
-              ),
+          for (final (i, d) in _destinations.indexed)
+            DeNavItem(
+              label: d.labelKey.tr(),
+              icon: d.icon,
+              selectedIcon: d.selectedIcon,
+              badgeCount: i == _syncBranch ? pending : 0,
+              emphasized: i == _emphasizedBranch,
+            ),
         ],
       ),
     );
@@ -133,8 +119,8 @@ class AppShell extends ConsumerWidget {
 }
 
 /// Header: menu ring (opens the drawer), page title on every tab except the
-/// dashboard (which has its own greeting), environment tag and the global
-/// offline / synchronization indicator.
+/// dashboard (which has its own greeting), and the global offline / sync
+/// indicator when action is needed (hidden when up to date).
 class _ShellHeader extends ConsumerWidget {
   const _ShellHeader({required this.title});
 
@@ -142,16 +128,8 @@ class _ShellHeader extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final env = ref.watch(appEnvironmentProvider);
     final compact = context.isCompact;
     final horizontal = compact ? DeSpace.pagePhone : DeSpace.pageWide;
-    final tag = DeDemoTag(
-      [
-        if (!env.isProduction) env.flavor.name.toUpperCase(),
-        if (env.demoMode) 'demo.tag'.tr(),
-      ].join(' · '),
-    );
-    final showTag = !env.isProduction || env.demoMode;
 
     return Padding(
       padding: EdgeInsetsDirectional.fromSTEB(
@@ -176,19 +154,6 @@ class _ShellHeader extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
           ),
-          if (showTag) ...[
-            // Phones: Flexible so it can shrink at large text sizes.
-            // Wider screens: plain width cap (a Flexible would claim half of
-            // the free space and push the tags to the middle).
-            if (compact)
-              Flexible(child: tag)
-            else
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 220),
-                child: tag,
-              ),
-            const SizedBox(width: DeSpace.sm),
-          ],
           const SyncIndicator(),
         ],
       ),
@@ -204,8 +169,16 @@ class SyncIndicator extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final online = ref.watch(connectivityProvider);
     final overview = ref.watch(syncOverviewProvider);
+    final offlineSession =
+        ref.watch(sessionProvider.select((s) => s.value?.offline ?? false));
 
-    final (label, tone, icon) = switch ((online, overview)) {
+    final status = switch ((online, overview)) {
+      // "Se connecter hors ligne": nothing is sent until an online sign-in.
+      _ when offlineSession => (
+          'sync.offline_session'.tr(),
+          DeToneKind.warning,
+          Icons.wifi_off_rounded,
+        ),
       (false, _) => (
           'sync.offline'.tr(),
           DeToneKind.danger,
@@ -226,12 +199,11 @@ class SyncIndicator extends ConsumerWidget {
           DeToneKind.warning,
           Icons.schedule_rounded,
         ),
-      _ => (
-          'sync.up_to_date'.tr(),
-          DeToneKind.success,
-          Icons.cloud_done_outlined
-        ),
+      _ => null,
     };
+
+    if (status == null) return const SizedBox.shrink();
+    final (label, tone, icon) = status;
 
     return Semantics(
       button: true,

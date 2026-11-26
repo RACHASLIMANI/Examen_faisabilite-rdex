@@ -4,6 +4,9 @@ import 'package:visite_pre_rdex/src/features/fiches/domain/entities/fiche.dart';
 import 'package:visite_pre_rdex/src/features/fiches/presentation/providers/fiche_editor_controller.dart';
 import 'package:visite_pre_rdex/src/features/fiches/presentation/providers/fiches_providers.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:visite_pre_rdex/src/core/config/app_environment.dart';
+import 'package:visite_pre_rdex/src/core/config/flavor.dart';
+import 'package:visite_pre_rdex/src/core/di/core_providers.dart';
 
 // testWidgets is used only for its fake clock (tester.pump advances time).
 void main() {
@@ -11,7 +14,12 @@ void main() {
   late ProviderContainer container;
 
   ProviderContainer makeContainer() => ProviderContainer.test(
-        overrides: [demoFichesRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          demoFichesRepositoryProvider.overrideWithValue(repo),
+          appEnvironmentProvider.overrideWithValue(
+            const AppEnvironment(flavor: Flavor.dev, demoMode: true),
+          ),
+        ],
         retry: (_, __) => null,
       );
 

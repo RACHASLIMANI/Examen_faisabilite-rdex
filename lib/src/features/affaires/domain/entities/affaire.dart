@@ -15,6 +15,11 @@ abstract class Affaire with _$Affaire {
     required String region,
     required int year,
     required List<Site> sites,
+
+    /// Maître d'ouvrage (client) and operation title, when the source
+    /// provides them (RDEX `AffaireResource`).
+    String? clientName,
+    String? operationTitle,
   }) = _Affaire;
 
   const Affaire._();

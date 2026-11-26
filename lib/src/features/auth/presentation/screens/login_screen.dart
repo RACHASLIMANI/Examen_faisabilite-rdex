@@ -1,7 +1,10 @@
+import 'dart:ui';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/connectivity/connectivity_controller.dart';
 import '../../../../core/di/core_providers.dart';
 import '../../../../design_system/design_system.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -20,6 +23,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _password = TextEditingController();
   bool _obscure = true;
 
+  /// "Se connecter hors ligne": local verifier only, no network call.
+  bool _offline = false;
+
   @override
   void dispose() {
     _matricule.dispose();
@@ -30,9 +36,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
-    ref
-        .read(sessionProvider.notifier)
-        .signIn(matricule: _matricule.text, password: _password.text);
+    ref.read(sessionProvider.notifier).signIn(
+          matricule: _matricule.text,
+          password: _password.text,
+          offline: _offline,
+        );
   }
 
   @override
@@ -40,7 +48,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final session = ref.watch(sessionProvider);
     final loading = session.isLoading;
     final error = session.error;
+    final expired = ref.watch(sessionExpiredProvider);
     final env = ref.watch(appEnvironmentProvider);
+    final online = ref.watch(connectivityProvider);
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
 
@@ -64,6 +74,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: DeSpace.xxl),
+          if (expired && error == null) ...[
+            DeInfoBanner(
+              tone: DeToneKind.warning,
+              icon: Icons.lock_clock_outlined,
+              message: 'auth.error_session_expired'.tr(),
+            ),
+            const SizedBox(height: DeSpace.lg),
+          ],
           if (error != null) ...[
             DeInfoBanner(
               tone: DeToneKind.danger,
@@ -115,7 +133,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             validator: (v) =>
                 (v == null || v.isEmpty) ? 'auth.password_required'.tr() : null,
           ),
-          const SizedBox(height: DeSpace.xxl),
+          const SizedBox(height: DeSpace.md),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: _offline,
+            onChanged:
+                loading ? null : (v) => setState(() => _offline = v ?? false),
+            title: Text('auth.offline_checkbox'.tr()),
+            subtitle: Text(
+              'auth.offline_checkbox_hint'.tr(),
+              style: text.bodySmall,
+            ),
+          ),
+          if (!online && !_offline) ...[
+            const SizedBox(height: DeSpace.sm),
+            DeInfoBanner(
+              tone: DeToneKind.warning,
+              icon: Icons.cloud_off_rounded,
+              message: 'auth.no_network_hint'.tr(),
+            ),
+          ],
+          const SizedBox(height: DeSpace.lg),
           FilledButton(
             onPressed: loading ? null : _submit,
             child: loading
@@ -127,12 +166,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       color: scheme.onPrimary,
                     ),
                   )
-                : Text('auth.sign_in'.tr()),
+                : Text(
+                    (_offline ? 'auth.sign_in_offline' : 'auth.sign_in').tr(),
+                  ),
           ),
           const SizedBox(height: DeSpace.lg),
           DeInfoBanner(
-            icon: Icons.wifi_off_rounded,
-            message: 'auth.offline_note'.tr(),
+            icon: _offline ? Icons.wifi_off_rounded : Icons.cloud_outlined,
+            message: env.demoMode
+                ? 'auth.offline_note'.tr()
+                : (_offline ? 'auth.offline_mode_note' : 'auth.live_note').tr(),
           ),
         ],
       ),
@@ -163,6 +206,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 }
 
+/// Left panel of the original layout, on a light construction photo
+/// (Unsplash licence, assets/images/LICENSE-login.txt), slightly blurred
+/// under a soft light blue overlay so the text stays readable.
 class _BrandPanel extends StatelessWidget {
   const _BrandPanel();
 
@@ -170,64 +216,106 @@ class _BrandPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final onBrand = scheme.onInverseSurface;
+    final radius = BorderRadius.circular(DeRadius.dialog);
     return Container(
       margin: const EdgeInsets.all(DeSpace.lg),
-      padding: const EdgeInsets.all(DeSpace.xxxl),
       decoration: BoxDecoration(
-        color: scheme.inverseSurface,
-        borderRadius: BorderRadius.circular(DeRadius.dialog),
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(
+            color: scheme.shadow.withValues(alpha: 0.10),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: scheme.primary,
-              borderRadius: DeRadius.controlAll,
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+              child: Image.asset(
+                'assets/images/login_bg.jpg',
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) =>
+                    const ColoredBox(color: DePalette.accentSoft),
+              ),
             ),
-            child: Text(
-              'D&E',
-              style: text.labelLarge?.copyWith(color: scheme.onPrimary),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    scheme.primaryContainer.withValues(alpha: 0.62),
+                    scheme.primaryContainer.withValues(alpha: 0.90),
+                  ],
+                ),
+              ),
             ),
-          ),
-          const Spacer(),
-          Text(
-            'app.name'.tr(),
-            style: text.headlineMedium?.copyWith(color: onBrand),
-          ),
-          const SizedBox(height: DeSpace.md),
-          Text(
-            'auth.brand_tagline'.tr(),
-            style: text.bodyLarge?.copyWith(
-              color: onBrand.withValues(alpha: 0.8),
-            ),
-          ),
-          const SizedBox(height: DeSpace.xxl),
-          for (final key in const [
-            'auth.brand_point_offline',
-            'auth.brand_point_sync',
-            'auth.brand_point_reports',
-          ])
             Padding(
-              padding: const EdgeInsets.only(bottom: DeSpace.md),
-              child: Row(
+              padding: const EdgeInsets.all(DeSpace.xxxl),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.check_circle_outline, color: onBrand, size: 20),
-                  const SizedBox(width: DeSpace.md),
-                  Expanded(
+                  Container(
+                    width: 48,
+                    height: 48,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: scheme.primary,
+                      borderRadius: DeRadius.controlAll,
+                    ),
                     child: Text(
-                      key.tr(),
-                      style: text.bodyMedium?.copyWith(color: onBrand),
+                      'D&E',
+                      style: text.labelLarge?.copyWith(color: scheme.onPrimary),
                     ),
                   ),
+                  const Spacer(),
+                  Text(
+                    'app.name'.tr(),
+                    style:
+                        text.headlineMedium?.copyWith(color: scheme.onSurface),
+                  ),
+                  const SizedBox(height: DeSpace.md),
+                  Text(
+                    'auth.brand_tagline'.tr(),
+                    style: text.bodyLarge
+                        ?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: DeSpace.xxl),
+                  for (final key in const [
+                    'auth.brand_point_offline',
+                    'auth.brand_point_sync',
+                    'auth.brand_point_reports',
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: DeSpace.md),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.check_circle_outline,
+                            color: scheme.primary,
+                            size: 20,
+                          ),
+                          const SizedBox(width: DeSpace.md),
+                          Expanded(
+                            child: Text(
+                              key.tr(),
+                              style: text.bodyMedium
+                                  ?.copyWith(color: scheme.onSurface),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
               ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/di/core_providers.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../../routing/app_routes.dart';
 import '../../../affaires/domain/entities/affaire.dart';
 import '../../../affaires/presentation/providers/affaires_providers.dart';
 import '../../../auth/presentation/providers/session_controller.dart';
+import '../../../visites/presentation/start_visite_for_site.dart';
 import '../../domain/entities/fiche.dart';
 import '../providers/fiche_editor_controller.dart';
 
@@ -32,6 +34,14 @@ Future<void> createFicheForSite(
   Affaire affaire,
   Site site,
 ) async {
+  if (!ref.read(appEnvironmentProvider).demoMode) {
+    return startVisiteForAffaireSite(
+      context,
+      ref,
+      affaire: affaire,
+      site: site,
+    );
+  }
   final engineer = ref.read(sessionProvider).value;
   final localId = await ref.read(ficheCreationProvider.notifier).create(
         authorName: engineer?.fullName ?? '',

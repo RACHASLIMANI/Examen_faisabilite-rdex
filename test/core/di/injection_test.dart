@@ -8,6 +8,14 @@ import 'package:visite_pre_rdex/src/features/affaires/domain/repositories/affair
 import 'package:visite_pre_rdex/src/features/auth/domain/repositories/auth_repository.dart';
 import 'package:visite_pre_rdex/src/features/fiches/data/demo/demo_fiches_repository.dart';
 import 'package:visite_pre_rdex/src/features/fiches/domain/repositories/fiches_repository.dart';
+import 'package:visite_pre_rdex/src/features/affaires/data/live/live_affaires_repository.dart';
+import 'package:visite_pre_rdex/src/features/auth/data/live/live_auth_repository.dart';
+import 'package:visite_pre_rdex/src/features/fiches/data/live/unavailable_fiches_repository.dart';
+import 'package:visite_pre_rdex/src/features/visites/data/demo/demo_visites_remote.dart';
+import 'package:visite_pre_rdex/src/features/visites/data/local/visite_local_store.dart';
+import 'package:visite_pre_rdex/src/features/visites/data/remote/live_visites_remote.dart';
+import 'package:visite_pre_rdex/src/features/visites/data/visites_remote.dart';
+import 'package:visite_pre_rdex/src/features/visites/domain/repositories/visites_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -53,17 +61,31 @@ void main() {
     expect(dio.interceptors.whereType<RedactingLogInterceptor>(), hasLength(1));
   });
 
-  test('live mode fails fast while live repositories do not exist', () {
-    expect(
-      () => configureDependencies(
-        AppEnvironment(
-          flavor: Flavor.dev,
-          demoMode: false,
-          apiBaseUrl: Uri.parse('https://api.example.test'),
-        ),
+  test('live mode resolves the RDEX implementations, never a demo one',
+      () async {
+    await configureDependencies(
+      AppEnvironment(
+        flavor: Flavor.dev,
+        demoMode: false,
+        apiBaseUrl: Uri.parse('http://rdex.example.test/api/'),
       ),
-      throwsStateError,
     );
+
+    expect(getIt<AuthRepository>(), isA<LiveAuthRepository>());
+    expect(getIt<AffairesRepository>(), isA<LiveAffairesRepository>());
+    expect(getIt<FichesRepository>(), isA<UnavailableFichesRepository>());
+    expect(getIt<VisitesRemote>(), isA<LiveVisitesRemote>());
+    expect(getIt<VisiteLocalStore>(), isA<DriftVisiteLocalStore>());
+    expect(getIt<VisitesRepository>(), isNotNull);
+    expect(getIt.isRegistered<DemoFichesRepository>(), isFalse);
+    expect(getIt<Dio>().options.baseUrl, 'http://rdex.example.test/api/');
+  });
+
+  test('demo mode simulates the server and keeps the database in memory',
+      () async {
+    await configureDependencies(env);
+    expect(getIt<VisitesRemote>(), isA<DemoVisitesRemote>());
+    expect(getIt<VisiteLocalStore>(), isA<DriftVisiteLocalStore>());
   });
 
   test('a dependency can be replaced for tests', () async {

@@ -10,6 +10,15 @@ abstract interface class AuthRepository {
   Future<Engineer> signIn(
       {required String matricule, required String password});
 
+  /// "Se connecter hors ligne": no network call. Succeeds only for an
+  /// engineer who already signed in online on this device, with the same
+  /// password (checked against the local verifier). Throws [AuthException]
+  /// (`auth.error_offline_unknown` / `auth.error_invalid`).
+  Future<Engineer> signInOffline({
+    required String matricule,
+    required String password,
+  });
+
   Future<void> signOut();
 }
 

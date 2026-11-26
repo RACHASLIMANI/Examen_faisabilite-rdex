@@ -33,5 +33,13 @@ class DemoAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<Engineer> signInOffline({
+    required String matricule,
+    required String password,
+  }) async =>
+      (await signIn(matricule: matricule, password: password))
+          .copyWith(offline: true);
+
+  @override
   Future<void> signOut() => demoLatency(200);
 }

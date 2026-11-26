@@ -17,7 +17,7 @@ class DeNavItem {
   final IconData selectedIcon;
   final int badgeCount;
 
-  /// Rendered as the filled accent circle in the middle of the bar.
+  /// Rendered as the filled accent circle, whether selected or not.
   final bool emphasized;
 }
 
@@ -26,8 +26,7 @@ class DeNavItem {
 /// accent when selected, always-visible labels, and one emphasized item drawn
 /// as a filled accent circle. Same bar on phones and tablets (larger metrics).
 ///
-/// [selectedIndex] may be -1 when the current page is not an item (the
-/// emphasized item can be an action rather than a destination).
+/// [selectedIndex] may be -1 when the current page is not an item.
 class DeFloatingNavBar extends StatelessWidget {
   const DeFloatingNavBar({
     super.key,

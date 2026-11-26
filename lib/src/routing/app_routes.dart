@@ -16,6 +16,14 @@ abstract final class AppRoutes {
   static String ficheEdit(String localId) => '$fiches/$localId/edit';
   static const String emergencyFiche = '/fiches-urgence/new';
 
+  /// RDEX preliminary visits (root navigator; the list is also the
+  /// "Fiches" tab in live mode).
+  static const String visites = '/visites';
+  static const String visiteNew = '/visites/new';
+  static String visite(String localId) => '$visites/$localId';
+  static String visiteEdit(String localId) => '$visites/$localId/edit';
+  static String visitePdf(String localId) => '$visites/$localId/pdf';
+
   /// Debug-only component gallery.
   static const String uiShowcase = '/debug/ui-showcase';
 }

@@ -84,6 +84,12 @@ dependencies:
   # Immutable models & JSON
   freezed_annotation: ^3.1.0
   json_annotation: ^4.9.0
+  pdf: ^3.12.0
+  printing: ^5.14.3
+  image_picker: ^1.2.2
+  drift: ^2.31.0
+  sqlite3_flutter_libs: ^0.5.42
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:
@@ -95,11 +101,15 @@ dev_dependencies:
   freezed: ^3.2.0
   json_serializable: ^6.9.5
   injectable_generator: ^2.7.0
+  drift_dev: ^2.31.0
 
 dependency_overrides:
   # Riverpod 3.x requires a newer test_api than what Flutter SDK pins.
   # This override allows resolution while remaining compatible with flutter_test.
   test_api: 0.7.6
+  # image >= 4.6 calls archive APIs missing from archive 4.0.9, the newest
+  # archive resolvable with this Flutter SDK (Dart 3.9). Pulled in by pdf.
+  image: 4.5.4
 
 flutter:
   uses-material-design: true
@@ -109,6 +119,13 @@ flutter:
     - assets/images/
     - assets/icons/
     - assets/translations/
+    # Preliminary visit report (form F5-P1-DEX-3): CTC logo cropped from the
+    # Word form header, and URW Bookman fonts (see assets/fonts/URW-BASE35-LICENSE.txt).
+    - assets/pdf/
+    - assets/fonts/URWBookman-Light.ttf
+    - assets/fonts/URWBookman-LightItalic.ttf
+    - assets/fonts/URWBookman-Demi.ttf
+    - assets/fonts/URWBookman-DemiItalic.ttf
     # Non-secret runtime configuration (flutter_dotenv). Real files are
     # git-ignored; env/example.env documents every variable.
     - env/

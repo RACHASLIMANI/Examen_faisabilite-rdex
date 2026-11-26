@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/di/core_providers.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/forms/form_schema.dart';
 import '../../data/demo/demo_fiches_repository.dart';
@@ -13,8 +14,12 @@ final demoFichesRepositoryProvider = Provider<DemoFichesRepository>(
   (ref) => getIt<DemoFichesRepository>(),
 );
 
+/// Demo: the shared demo instance (overridable in tests). Live: the
+/// implementation registered for the `live` environment.
 final fichesRepositoryProvider = Provider<FichesRepository>(
-  (ref) => ref.watch(demoFichesRepositoryProvider),
+  (ref) => ref.watch(appEnvironmentProvider).demoMode
+      ? ref.watch(demoFichesRepositoryProvider)
+      : getIt<FichesRepository>(),
 );
 
 /// Schema used for new fiches. TEST schema until the official form exists.

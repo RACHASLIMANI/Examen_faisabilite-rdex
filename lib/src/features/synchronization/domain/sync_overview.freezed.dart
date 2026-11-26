@@ -18,8 +18,14 @@ mixin _$SyncRunRecord {
   int get sent;
   int get failed;
 
-  /// True for demo runs that contacted no server.
+  /// True for demo runs (in-memory server simulation).
   bool get simulated;
+
+  /// Message key when the run stopped early (offline, session expired…).
+  String? get stoppedBy;
+
+  /// (report label, message) of each failed item.
+  List<(String, String)> get errors;
 
   /// Create a copy of SyncRunRecord
   /// with the given fields replaced by the non-null parameter values.
@@ -39,16 +45,19 @@ mixin _$SyncRunRecord {
             (identical(other.sent, sent) || other.sent == sent) &&
             (identical(other.failed, failed) || other.failed == failed) &&
             (identical(other.simulated, simulated) ||
-                other.simulated == simulated));
+                other.simulated == simulated) &&
+            (identical(other.stoppedBy, stoppedBy) ||
+                other.stoppedBy == stoppedBy) &&
+            const DeepCollectionEquality().equals(other.errors, errors));
   }
 
   @override
-  int get hashCode =>
-      Object.hash(runtimeType, finishedAt, sent, failed, simulated);
+  int get hashCode => Object.hash(runtimeType, finishedAt, sent, failed,
+      simulated, stoppedBy, const DeepCollectionEquality().hash(errors));
 
   @override
   String toString() {
-    return 'SyncRunRecord(finishedAt: $finishedAt, sent: $sent, failed: $failed, simulated: $simulated)';
+    return 'SyncRunRecord(finishedAt: $finishedAt, sent: $sent, failed: $failed, simulated: $simulated, stoppedBy: $stoppedBy, errors: $errors)';
   }
 }
 
@@ -58,7 +67,13 @@ abstract mixin class $SyncRunRecordCopyWith<$Res> {
           SyncRunRecord value, $Res Function(SyncRunRecord) _then) =
       _$SyncRunRecordCopyWithImpl;
   @useResult
-  $Res call({DateTime finishedAt, int sent, int failed, bool simulated});
+  $Res call(
+      {DateTime finishedAt,
+      int sent,
+      int failed,
+      bool simulated,
+      String? stoppedBy,
+      List<(String, String)> errors});
 }
 
 /// @nodoc
@@ -78,6 +93,8 @@ class _$SyncRunRecordCopyWithImpl<$Res>
     Object? sent = null,
     Object? failed = null,
     Object? simulated = null,
+    Object? stoppedBy = freezed,
+    Object? errors = null,
   }) {
     return _then(_self.copyWith(
       finishedAt: null == finishedAt
@@ -96,6 +113,14 @@ class _$SyncRunRecordCopyWithImpl<$Res>
           ? _self.simulated
           : simulated // ignore: cast_nullable_to_non_nullable
               as bool,
+      stoppedBy: freezed == stoppedBy
+          ? _self.stoppedBy
+          : stoppedBy // ignore: cast_nullable_to_non_nullable
+              as String?,
+      errors: null == errors
+          ? _self.errors
+          : errors // ignore: cast_nullable_to_non_nullable
+              as List<(String, String)>,
     ));
   }
 }
@@ -193,15 +218,16 @@ extension SyncRunRecordPatterns on SyncRunRecord {
 
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>(
-    TResult Function(DateTime finishedAt, int sent, int failed, bool simulated)?
+    TResult Function(DateTime finishedAt, int sent, int failed, bool simulated,
+            String? stoppedBy, List<(String, String)> errors)?
         $default, {
     required TResult orElse(),
   }) {
     final _that = this;
     switch (_that) {
       case _SyncRunRecord() when $default != null:
-        return $default(
-            _that.finishedAt, _that.sent, _that.failed, _that.simulated);
+        return $default(_that.finishedAt, _that.sent, _that.failed,
+            _that.simulated, _that.stoppedBy, _that.errors);
       case _:
         return orElse();
     }
@@ -222,14 +248,15 @@ extension SyncRunRecordPatterns on SyncRunRecord {
 
   @optionalTypeArgs
   TResult when<TResult extends Object?>(
-    TResult Function(DateTime finishedAt, int sent, int failed, bool simulated)
+    TResult Function(DateTime finishedAt, int sent, int failed, bool simulated,
+            String? stoppedBy, List<(String, String)> errors)
         $default,
   ) {
     final _that = this;
     switch (_that) {
       case _SyncRunRecord():
-        return $default(
-            _that.finishedAt, _that.sent, _that.failed, _that.simulated);
+        return $default(_that.finishedAt, _that.sent, _that.failed,
+            _that.simulated, _that.stoppedBy, _that.errors);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -249,15 +276,15 @@ extension SyncRunRecordPatterns on SyncRunRecord {
 
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>(
-    TResult? Function(
-            DateTime finishedAt, int sent, int failed, bool simulated)?
+    TResult? Function(DateTime finishedAt, int sent, int failed, bool simulated,
+            String? stoppedBy, List<(String, String)> errors)?
         $default,
   ) {
     final _that = this;
     switch (_that) {
       case _SyncRunRecord() when $default != null:
-        return $default(
-            _that.finishedAt, _that.sent, _that.failed, _that.simulated);
+        return $default(_that.finishedAt, _that.sent, _that.failed,
+            _that.simulated, _that.stoppedBy, _that.errors);
       case _:
         return null;
     }
@@ -271,7 +298,10 @@ class _SyncRunRecord implements SyncRunRecord {
       {required this.finishedAt,
       required this.sent,
       required this.failed,
-      required this.simulated});
+      required this.simulated,
+      this.stoppedBy,
+      final List<(String, String)> errors = const <(String, String)>[]})
+      : _errors = errors;
 
   @override
   final DateTime finishedAt;
@@ -280,9 +310,25 @@ class _SyncRunRecord implements SyncRunRecord {
   @override
   final int failed;
 
-  /// True for demo runs that contacted no server.
+  /// True for demo runs (in-memory server simulation).
   @override
   final bool simulated;
+
+  /// Message key when the run stopped early (offline, session expired…).
+  @override
+  final String? stoppedBy;
+
+  /// (report label, message) of each failed item.
+  final List<(String, String)> _errors;
+
+  /// (report label, message) of each failed item.
+  @override
+  @JsonKey()
+  List<(String, String)> get errors {
+    if (_errors is EqualUnmodifiableListView) return _errors;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_errors);
+  }
 
   /// Create a copy of SyncRunRecord
   /// with the given fields replaced by the non-null parameter values.
@@ -302,16 +348,19 @@ class _SyncRunRecord implements SyncRunRecord {
             (identical(other.sent, sent) || other.sent == sent) &&
             (identical(other.failed, failed) || other.failed == failed) &&
             (identical(other.simulated, simulated) ||
-                other.simulated == simulated));
+                other.simulated == simulated) &&
+            (identical(other.stoppedBy, stoppedBy) ||
+                other.stoppedBy == stoppedBy) &&
+            const DeepCollectionEquality().equals(other._errors, _errors));
   }
 
   @override
-  int get hashCode =>
-      Object.hash(runtimeType, finishedAt, sent, failed, simulated);
+  int get hashCode => Object.hash(runtimeType, finishedAt, sent, failed,
+      simulated, stoppedBy, const DeepCollectionEquality().hash(_errors));
 
   @override
   String toString() {
-    return 'SyncRunRecord(finishedAt: $finishedAt, sent: $sent, failed: $failed, simulated: $simulated)';
+    return 'SyncRunRecord(finishedAt: $finishedAt, sent: $sent, failed: $failed, simulated: $simulated, stoppedBy: $stoppedBy, errors: $errors)';
   }
 }
 
@@ -323,7 +372,13 @@ abstract mixin class _$SyncRunRecordCopyWith<$Res>
       __$SyncRunRecordCopyWithImpl;
   @override
   @useResult
-  $Res call({DateTime finishedAt, int sent, int failed, bool simulated});
+  $Res call(
+      {DateTime finishedAt,
+      int sent,
+      int failed,
+      bool simulated,
+      String? stoppedBy,
+      List<(String, String)> errors});
 }
 
 /// @nodoc
@@ -343,6 +398,8 @@ class __$SyncRunRecordCopyWithImpl<$Res>
     Object? sent = null,
     Object? failed = null,
     Object? simulated = null,
+    Object? stoppedBy = freezed,
+    Object? errors = null,
   }) {
     return _then(_SyncRunRecord(
       finishedAt: null == finishedAt
@@ -361,14 +418,23 @@ class __$SyncRunRecordCopyWithImpl<$Res>
           ? _self.simulated
           : simulated // ignore: cast_nullable_to_non_nullable
               as bool,
+      stoppedBy: freezed == stoppedBy
+          ? _self.stoppedBy
+          : stoppedBy // ignore: cast_nullable_to_non_nullable
+              as String?,
+      errors: null == errors
+          ? _self._errors
+          : errors // ignore: cast_nullable_to_non_nullable
+              as List<(String, String)>,
     ));
   }
 }
 
 /// @nodoc
 mixin _$SyncOverview {
-  /// Fiches waiting for (or failing) upload, or currently uploading.
-  List<Fiche> get queue;
+  /// Reports with work for the server (unsent changes, queued
+  /// validation) and emergency reports waiting for an affair link.
+  List<VisiteDraft> get queue;
   bool get isRunning;
   List<SyncRunRecord> get history;
   int get done;
@@ -417,7 +483,7 @@ abstract mixin class $SyncOverviewCopyWith<$Res> {
       _$SyncOverviewCopyWithImpl;
   @useResult
   $Res call(
-      {List<Fiche> queue,
+      {List<VisiteDraft> queue,
       bool isRunning,
       List<SyncRunRecord> history,
       int done,
@@ -446,7 +512,7 @@ class _$SyncOverviewCopyWithImpl<$Res> implements $SyncOverviewCopyWith<$Res> {
       queue: null == queue
           ? _self.queue
           : queue // ignore: cast_nullable_to_non_nullable
-              as List<Fiche>,
+              as List<VisiteDraft>,
       isRunning: null == isRunning
           ? _self.isRunning
           : isRunning // ignore: cast_nullable_to_non_nullable
@@ -560,7 +626,7 @@ extension SyncOverviewPatterns on SyncOverview {
 
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>(
-    TResult Function(List<Fiche> queue, bool isRunning,
+    TResult Function(List<VisiteDraft> queue, bool isRunning,
             List<SyncRunRecord> history, int done, int total)?
         $default, {
     required TResult orElse(),
@@ -590,7 +656,7 @@ extension SyncOverviewPatterns on SyncOverview {
 
   @optionalTypeArgs
   TResult when<TResult extends Object?>(
-    TResult Function(List<Fiche> queue, bool isRunning,
+    TResult Function(List<VisiteDraft> queue, bool isRunning,
             List<SyncRunRecord> history, int done, int total)
         $default,
   ) {
@@ -618,7 +684,7 @@ extension SyncOverviewPatterns on SyncOverview {
 
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>(
-    TResult? Function(List<Fiche> queue, bool isRunning,
+    TResult? Function(List<VisiteDraft> queue, bool isRunning,
             List<SyncRunRecord> history, int done, int total)?
         $default,
   ) {
@@ -637,7 +703,7 @@ extension SyncOverviewPatterns on SyncOverview {
 
 class _SyncOverview extends SyncOverview {
   const _SyncOverview(
-      {required final List<Fiche> queue,
+      {required final List<VisiteDraft> queue,
       required this.isRunning,
       required final List<SyncRunRecord> history,
       this.done = 0,
@@ -646,12 +712,14 @@ class _SyncOverview extends SyncOverview {
         _history = history,
         super._();
 
-  /// Fiches waiting for (or failing) upload, or currently uploading.
-  final List<Fiche> _queue;
+  /// Reports with work for the server (unsent changes, queued
+  /// validation) and emergency reports waiting for an affair link.
+  final List<VisiteDraft> _queue;
 
-  /// Fiches waiting for (or failing) upload, or currently uploading.
+  /// Reports with work for the server (unsent changes, queued
+  /// validation) and emergency reports waiting for an affair link.
   @override
-  List<Fiche> get queue {
+  List<VisiteDraft> get queue {
     if (_queue is EqualUnmodifiableListView) return _queue;
     // ignore: implicit_dynamic_type
     return EqualUnmodifiableListView(_queue);
@@ -719,7 +787,7 @@ abstract mixin class _$SyncOverviewCopyWith<$Res>
   @override
   @useResult
   $Res call(
-      {List<Fiche> queue,
+      {List<VisiteDraft> queue,
       bool isRunning,
       List<SyncRunRecord> history,
       int done,
@@ -749,7 +817,7 @@ class __$SyncOverviewCopyWithImpl<$Res>
       queue: null == queue
           ? _self._queue
           : queue // ignore: cast_nullable_to_non_nullable
-              as List<Fiche>,
+              as List<VisiteDraft>,
       isRunning: null == isRunning
           ? _self.isRunning
           : isRunning // ignore: cast_nullable_to_non_nullable

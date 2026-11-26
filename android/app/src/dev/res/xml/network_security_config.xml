@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- dev flavor only: the RDEX staging server is plain HTTP on the CTC LAN.
+     Cleartext is allowed for that host only; staging/prod require https
+     (enforced by AppEnvironment). -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">192.168.112.2</domain>
+    </domain-config>
+</network-security-config>

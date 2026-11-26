@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/di/injection.dart';
-import '../../../fiches/domain/entities/fiche.dart';
-import '../../../fiches/presentation/providers/fiches_providers.dart';
+import '../../../auth/presentation/providers/session_controller.dart';
+import '../../../visites/presentation/providers/visites_providers.dart';
 import '../../domain/entities/affaire.dart';
 import '../../domain/repositories/affaires_repository.dart';
 
@@ -11,13 +11,16 @@ final affairesRepositoryProvider = Provider<AffairesRepository>(
   (ref) => getIt<AffairesRepository>(),
 );
 
-final affairesProvider = FutureProvider<List<Affaire>>(
-  (ref) => ref.watch(affairesRepositoryProvider).fetchAll(),
-);
+/// Rebuilt when the signed-in user changes (no cross-user cache).
+final affairesProvider = FutureProvider<List<Affaire>>((ref) {
+  ref.watch(currentMatriculeProvider);
+  return ref.watch(affairesRepositoryProvider).fetchAll();
+});
 
-final affaireProvider = FutureProvider.family<Affaire?, String>(
-  (ref, code) => ref.watch(affairesRepositoryProvider).findByCode(code),
-);
+final affaireProvider = FutureProvider.family<Affaire?, String>((ref, code) {
+  ref.watch(currentMatriculeProvider);
+  return ref.watch(affairesRepositoryProvider).findByCode(code);
+});
 
 enum AffaireFilter { all, withFiches, withoutFiches }
 
@@ -46,13 +49,14 @@ final affairesQueryProvider =
   AffairesQueryController.new,
 );
 
-/// Number of local fiches per affair code.
+/// Number of preliminary visit reports per affair code (reports stored on
+/// the device for the signed-in engineer).
 final ficheCountByAffaireProvider = Provider<Map<String, int>>((ref) {
-  final fiches = ref.watch(fichesProvider).value ?? const <Fiche>[];
+  final visites = ref.watch(localVisitesProvider).value ?? const [];
   final counts = <String, int>{};
-  for (final f in fiches) {
-    final code = f.context?.affaireCode;
-    if (code != null) counts[code] = (counts[code] ?? 0) + 1;
+  for (final v in visites) {
+    final code = v.context.affaireCode;
+    counts[code] = (counts[code] ?? 0) + 1;
   }
   return counts;
 });

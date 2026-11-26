@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../utils/logger.dart';
+import '../security/session_events.dart';
 import '../security/token_store.dart';
 import 'api_failure.dart';
 
@@ -23,19 +24,42 @@ class RequireBaseUrlInterceptor extends Interceptor {
   }
 }
 
-/// Adds the bearer token when one is stored. Session renewal on 401 is not
-/// implemented: the authentication contract is unknown. A 401 surfaces as
-/// [ApiUnauthorized] and callers keep their pending work.
+/// Adds the bearer token when one is stored. The RDEX backend issues Sanctum
+/// personal tokens without refresh: a 401 on an authenticated request ends
+/// the session through [SessionEvents]. It still surfaces as
+/// [ApiUnauthorized] and callers keep their pending work (local drafts).
 class AuthInterceptor extends Interceptor {
-  AuthInterceptor(this._tokens);
+  AuthInterceptor(this._tokens, [this._events]);
 
   final TokenStore _tokens;
+  final SessionEvents? _events;
+
+  /// Requests marked with this extra never carry a token (login).
+  static const anonymous = 'auth.anonymous';
+  static const _authenticated = 'auth.sent_token';
+
+  @override
+  void onError(DioException err, ErrorInterceptorHandler handler) {
+    if (err.response?.statusCode == 401 &&
+        err.requestOptions.extra[_authenticated] == true) {
+      _events?.unauthorized();
+    }
+    handler.next(err);
+  }
 
   @override
   Future<void> onRequest(
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
+    // The token is only for the API host: absolute URLs returned by the
+    // server (e.g. photo `previewUrl`) on another host never receive it.
+    final apiHost = Uri.tryParse(options.baseUrl)?.host ?? '';
+    if (options.extra[anonymous] == true ||
+        (options.uri.host.isNotEmpty && options.uri.host != apiHost)) {
+      handler.next(options);
+      return;
+    }
     // Dio ignores the Future of an async interceptor: an uncaught error here
     // would leave the request pending forever. Always complete the handler.
     final String? token;
@@ -54,6 +78,7 @@ class AuthInterceptor extends Interceptor {
     }
     if (token != null && token.isNotEmpty) {
       options.headers['Authorization'] = 'Bearer $token';
+      options.extra[_authenticated] = true;
     }
     handler.next(options);
   }

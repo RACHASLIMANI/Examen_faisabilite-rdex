@@ -1,13 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../../core/connectivity/connectivity_controller.dart';
-import '../../../core/demo/demo.dart';
-import '../../fiches/domain/entities/fiche.dart';
-import '../../fiches/presentation/providers/fiches_providers.dart';
+import '../../../core/di/core_providers.dart';
+import '../../../core/di/injection.dart';
+import '../../auth/presentation/providers/session_controller.dart';
+import '../../visites/domain/entities/visite.dart';
+import '../../visites/presentation/providers/visites_providers.dart';
+import '../data/sync_engine.dart';
 import '../domain/sync_overview.dart';
 
 part 'sync_controller.freezed.dart';
+
+/// Bridge to the GetIt composition root.
+final syncEngineProvider = Provider<SyncEngine>((ref) => getIt<SyncEngine>());
 
 @freezed
 abstract class SyncRunState with _$SyncRunState {
@@ -19,71 +27,51 @@ abstract class SyncRunState with _$SyncRunState {
   }) = _SyncRunState;
 }
 
-/// DEMO synchronization: walks the queue item by item and marks fiches as
-/// synced WITHOUT contacting any server. The UI labels the run as simulated.
-/// The real engine (outbox, idempotency keys, server acknowledgement) is
-/// specified in the `flutter-sync-engine` skill and waits for the backend
-/// contract.
+/// Runs the [SyncEngine]: manually ("Synchroniser") and automatically when
+/// the network comes back during an online session.
 class SyncController extends Notifier<SyncRunState> {
   @override
-  SyncRunState build() => SyncRunState(
+  SyncRunState build() {
+    ref.listen<bool>(connectivityProvider, (previous, online) {
+      if (previous == false && online) unawaited(synchronize(auto: true));
+    });
+    return const SyncRunState();
+  }
+
+  bool get _canRun {
+    final engineer = ref.read(sessionProvider).value;
+    return !state.isRunning &&
+        ref.read(connectivityProvider) &&
+        engineer != null &&
+        !engineer.offline;
+  }
+
+  Future<void> synchronize({bool auto = false}) async {
+    if (!_canRun) return;
+    final total = ref.read(syncOverviewProvider).sendableCount;
+    if (auto && total == 0) return;
+    state = state.copyWith(isRunning: true, done: 0, total: total);
+    try {
+      final report = await ref.read(syncEngineProvider).run();
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        done: report.sent + report.failed,
         history: [
           SyncRunRecord(
-            finishedAt:
-                DateTime.now().subtract(const Duration(days: 1, hours: 2)),
-            sent: 2,
-            failed: 1,
-            simulated: true,
+            finishedAt: report.finishedAt,
+            sent: report.sent,
+            failed: report.failed,
+            simulated: ref.read(appEnvironmentProvider).demoMode,
+            stoppedBy: report.stoppedBy,
+            errors: report.errors,
           ),
+          ...state.history,
         ],
       );
-
-  Future<void> synchronize() async {
-    if (state.isRunning || !ref.read(connectivityProvider)) return;
-    final repo = ref.read(demoFichesRepositoryProvider);
-    final queue = repo.snapshot
-        .where(
-          (f) =>
-              f.syncState == FicheSyncState.pending ||
-              f.syncState == FicheSyncState.failed,
-        )
-        .toList();
-    state = state.copyWith(isRunning: true, done: 0, total: queue.length);
-
-    var sent = 0;
-    var failed = 0;
-    for (final fiche in queue) {
-      if (!ref.mounted) return;
-      repo.setSyncState(fiche.localId, FicheSyncState.uploading);
-      await demoLatency(900);
-      if (!ref.mounted) return;
-      if (!ref.read(connectivityProvider)) {
-        // Connection lost mid-run: the item goes back to the queue, untouched.
-        repo.setSyncState(
-          fiche.localId,
-          FicheSyncState.failed,
-          error: 'sync.error_offline',
-        );
-        failed++;
-      } else {
-        repo.setSyncState(fiche.localId, FicheSyncState.synced);
-        sent++;
-      }
-      state = state.copyWith(done: state.done + 1);
+      ref.invalidate(remoteVisitesProvider);
+    } finally {
+      if (ref.mounted) state = state.copyWith(isRunning: false);
     }
-
-    state = state.copyWith(
-      isRunning: false,
-      history: [
-        SyncRunRecord(
-          finishedAt: DateTime.now(),
-          sent: sent,
-          failed: failed,
-          simulated: true,
-        ),
-        ...state.history,
-      ],
-    );
   }
 }
 
@@ -93,14 +81,12 @@ final syncControllerProvider = NotifierProvider<SyncController, SyncRunState>(
 
 final syncOverviewProvider = Provider<SyncOverview>((ref) {
   final run = ref.watch(syncControllerProvider);
-  final fiches = ref.watch(fichesProvider).value ?? const <Fiche>[];
+  final visites =
+      ref.watch(localVisitesProvider).value ?? const <VisiteDraft>[];
   return SyncOverview(
     queue: [
-      for (final f in fiches)
-        if (f.syncState == FicheSyncState.pending ||
-            f.syncState == FicheSyncState.failed ||
-            f.syncState == FicheSyncState.uploading)
-          f,
+      for (final v in visites)
+        if (v.isAwaitingSynchronization) v
     ],
     isRunning: run.isRunning,
     done: run.done,

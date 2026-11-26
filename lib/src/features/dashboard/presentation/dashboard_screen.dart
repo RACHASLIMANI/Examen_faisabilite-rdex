@@ -10,12 +10,10 @@ import '../../../routing/app_routes.dart';
 import '../../affaires/domain/entities/affaire.dart';
 import '../../affaires/presentation/providers/affaires_providers.dart';
 import '../../auth/presentation/providers/session_controller.dart';
-import '../../fiches/domain/entities/fiche.dart';
-import '../../fiches/presentation/providers/fiches_providers.dart';
-import '../../fiches/presentation/widgets/fiche_badges.dart';
-import '../../fiches/presentation/widgets/new_fiche_sheet.dart';
-import '../../synchronization/domain/sync_overview.dart';
+import '../../fiches/presentation/widgets/fiche_badges.dart' show relativeTime;
 import '../../synchronization/presentation/sync_controller.dart';
+import '../../visites/domain/entities/visite.dart';
+import '../../visites/presentation/providers/visites_providers.dart';
 
 /// Dashboard, laid out after the Dima_app home (visual reference only):
 /// greeting, hero card, shortcut circles, statistic cards, affairs progress.
@@ -25,19 +23,19 @@ class DashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final fiches = ref.watch(fichesProvider);
+    final visites = ref.watch(localVisitesProvider);
     return ColoredBox(
       color: DePalette.dashboardBackground,
       child: RefreshIndicator(
         onRefresh: () async {
           ref
-            ..invalidate(fichesProvider)
+            ..invalidate(localVisitesProvider)
             ..invalidate(affairesProvider);
         },
-        child: DeAsyncBody<List<Fiche>>(
-          value: fiches,
-          onRetry: () => ref.invalidate(fichesProvider),
-          data: (list) => _DashboardContent(fiches: list),
+        child: DeAsyncBody<List<VisiteDraft>>(
+          value: visites,
+          onRetry: () => ref.invalidate(localVisitesProvider),
+          data: (list) => _DashboardContent(visites: list),
         ),
       ),
     );
@@ -45,9 +43,10 @@ class DashboardScreen extends ConsumerWidget {
 }
 
 class _DashboardContent extends ConsumerWidget {
-  const _DashboardContent({required this.fiches});
+  const _DashboardContent({required this.visites});
 
-  final List<Fiche> fiches;
+  /// Reports stored on this device for the signed-in engineer (SQLite).
+  final List<VisiteDraft> visites;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -57,10 +56,11 @@ class _DashboardContent extends ConsumerWidget {
     final overview = ref.watch(syncOverviewProvider);
     final affaires = ref.watch(affairesProvider).value ?? const <Affaire>[];
 
-    int count(bool Function(Fiche) test) => fiches.where(test).length;
-    final drafts = count((f) => f.status == FicheStatus.draft);
-    final synced = count((f) => f.syncState == FicheSyncState.synced);
-    final emergencies = count((f) => f.isEmergency && f.context == null);
+    int count(bool Function(VisiteDraft) test) => visites.where(test).length;
+    final drafts = count((v) => v.status == VisiteStatus.brouillon);
+    final validated = count((v) => v.isValidated);
+    final rejected = count((v) => v.status == VisiteStatus.rejetee);
+    final emergencies = count((v) => v.urgenceRef != null);
     final pad = context.isCompact ? DeSpace.pagePhone : DeSpace.pageWide;
 
     final children = <Widget>[
@@ -94,13 +94,13 @@ class _DashboardContent extends ConsumerWidget {
             label: 'fiche.new_short'.tr(),
             icon: IconsaxPlusBold.document_text,
             color: DeKpiColors.shortcutPurple,
-            onTap: () => showNewFicheSheet(context),
+            onTap: () => context.push(AppRoutes.visiteNew),
           ),
           DeShortcut(
             label: 'fiche.emergency'.tr(),
             icon: IconsaxPlusBold.flash,
             color: DeKpiColors.shortcutDeepOrange,
-            onTap: () => context.push(AppRoutes.emergencyFiche),
+            onTap: () => context.push(AppRoutes.visiteNew),
           ),
           DeShortcut(
             label: 'nav.sync'.tr(),
@@ -120,18 +120,18 @@ class _DashboardContent extends ConsumerWidget {
             onTap: () => context.go(AppRoutes.fiches),
           ),
           DeStat(
-            title: 'dashboard.stat_pending'.tr(),
-            value: '${overview.pendingCount}',
-            subtitle: 'dashboard.stat_pending_sub'.tr(),
+            title: 'dashboard.stat_validated'.tr(),
+            value: '$validated',
+            subtitle: 'dashboard.stat_validated_sub'.tr(),
             color: DeKpiColors.green,
-            onTap: () => context.go(AppRoutes.sync),
+            onTap: () => context.go(AppRoutes.fiches),
           ),
           DeStat(
-            title: 'dashboard.stat_synced'.tr(),
-            value: '$synced',
-            subtitle: 'dashboard.stat_synced_sub'.tr(),
-            color: DeKpiColors.teal,
-            onTap: () => context.go(AppRoutes.sync),
+            title: 'dashboard.stat_rejected'.tr(),
+            value: '$rejected',
+            subtitle: 'dashboard.stat_rejected_sub'.tr(),
+            color: DeKpiColors.deepPurple,
+            onTap: () => context.go(AppRoutes.fiches),
           ),
           DeStat(
             title: 'dashboard.stat_failed'.tr(),
@@ -155,10 +155,6 @@ class _DashboardContent extends ConsumerWidget {
             onTap: () => context.go(AppRoutes.fiches),
           ),
         ],
-      ),
-      _LastSyncCard(
-        last: overview.history.isEmpty ? null : overview.history.first,
-        pending: overview.pendingCount + overview.failedCount,
       ),
     ];
 
@@ -241,131 +237,6 @@ class _SyncHeroCard extends StatelessWidget {
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Statistics of the last synchronization run: when, sent, failed, and what
-/// is still waiting. Simulated (demo) runs are labelled as such.
-class _LastSyncCard extends StatelessWidget {
-  const _LastSyncCard({required this.last, required this.pending});
-
-  final SyncRunRecord? last;
-  final int pending;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final run = last;
-    final when = run == null
-        ? 'sync.never'.tr()
-        : '${relativeTime(context, run.finishedAt)} · '
-            '${DateFormat.yMMMd(context.locale.toLanguageTag()).add_Hm().format(run.finishedAt)}';
-
-    return DeCard(
-      onTap: () => context.go(AppRoutes.sync),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const DeIconTile(
-                icon: IconsaxPlusBold.refresh_2,
-                tone: DeToneKind.info,
-                size: 40,
-              ),
-              const SizedBox(width: DeSpace.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'dashboard.last_sync_title'.tr(),
-                      style: text.titleSmall,
-                    ),
-                    Text(when, style: text.bodySmall),
-                  ],
-                ),
-              ),
-              if (run != null && run.simulated)
-                DeDemoTag('sync.simulated_tag'.tr()),
-            ],
-          ),
-          const SizedBox(height: DeSpace.lg),
-          Row(
-            children: [
-              _MiniStat(
-                value: run?.sent ?? 0,
-                label: 'dashboard.last_sync_sent'.tr(),
-                color: DeKpiColors.green,
-              ),
-              _MiniStat(
-                value: run?.failed ?? 0,
-                label: 'dashboard.last_sync_failed'.tr(),
-                color: DeKpiColors.red,
-              ),
-              _MiniStat(
-                value: pending,
-                label: 'dashboard.last_sync_waiting'.tr(),
-                color: DeKpiColors.orange,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MiniStat extends StatelessWidget {
-  const _MiniStat({
-    required this.value,
-    required this.label,
-    required this.color,
-  });
-
-  final int value;
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Semantics(
-        label: '$label: $value',
-        excludeSemantics: true,
-        child: Container(
-          margin: const EdgeInsetsDirectional.only(end: DeSpace.sm),
-          padding: const EdgeInsets.symmetric(
-            horizontal: DeSpace.md,
-            vertical: DeSpace.md,
-          ),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.08),
-            borderRadius: DeRadius.controlAll,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '$value',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: color,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelMedium,
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

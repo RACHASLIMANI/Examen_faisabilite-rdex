@@ -21,6 +21,9 @@ _Affaire _$AffaireFromJson(Map<String, dynamic> json) => $checkedCreate(
               (v) => (v as List<dynamic>)
                   .map((e) => Site.fromJson(e as Map<String, dynamic>))
                   .toList()),
+          clientName: $checkedConvert('clientName', (v) => v as String?),
+          operationTitle:
+              $checkedConvert('operationTitle', (v) => v as String?),
         );
         return val;
       },
@@ -33,6 +36,8 @@ Map<String, dynamic> _$AffaireToJson(_Affaire instance) => <String, dynamic>{
       'region': instance.region,
       'year': instance.year,
       'sites': instance.sites.map((e) => e.toJson()).toList(),
+      'clientName': instance.clientName,
+      'operationTitle': instance.operationTitle,
     };
 
 _Site _$SiteFromJson(Map<String, dynamic> json) => $checkedCreate(

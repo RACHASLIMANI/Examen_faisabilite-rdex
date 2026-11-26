@@ -6,10 +6,13 @@ import 'package:go_router/go_router.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../../routing/app_routes.dart';
 import '../../../fiches/domain/entities/fiche.dart';
+import '../../../../core/di/core_providers.dart';
 import '../../../fiches/presentation/providers/fiche_editor_controller.dart';
 import '../../../fiches/presentation/providers/fiches_providers.dart';
 import '../../../fiches/presentation/widgets/fiche_card.dart';
 import '../../../fiches/presentation/widgets/new_fiche_sheet.dart';
+import '../../../visites/presentation/providers/visites_providers.dart';
+import '../../../visites/presentation/widgets/visite_badges.dart';
 import '../../domain/entities/affaire.dart';
 import '../providers/affaires_providers.dart';
 
@@ -37,7 +40,10 @@ class AffaireDetailBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final affaire = ref.watch(affaireProvider(code));
     final fiches = ref.watch(fichesForAffaireProvider(code));
-    final creating = ref.watch(ficheCreationProvider);
+    final demo = ref.watch(appEnvironmentProvider).demoMode;
+    final creating = demo
+        ? ref.watch(ficheCreationProvider)
+        : ref.watch(visiteActionsProvider);
     final text = Theme.of(context).textTheme;
 
     return DeAsyncBody<Affaire?>(
@@ -51,7 +57,13 @@ class AffaireDetailBody extends ConsumerWidget {
             message: code,
           );
         }
-        final list = fiches.value ?? const <Fiche>[];
+        final relatedFiches = fiches.value ?? const <Fiche>[];
+        final relatedVisites = [
+          for (final v in ref.watch(localVisitesProvider).value ?? const [])
+            if (v.context.affaireCode == a.code) v,
+        ];
+        final relatedCount =
+            demo ? relatedFiches.length : relatedVisites.length;
         return DePageBody(
           children: [
             Text(a.title, style: text.headlineSmall),
@@ -121,17 +133,46 @@ class AffaireDetailBody extends ConsumerWidget {
             const SizedBox(height: DeSpace.xl),
             DeOverline(
               'affaires.related_fiches'.tr(),
-              trailing: Text('${list.length}', style: text.labelMedium),
+              trailing: Text('$relatedCount', style: text.labelMedium),
             ),
-            if (list.isEmpty)
+            if (relatedCount == 0)
               DeInfoBanner(message: 'affaires.no_fiches'.tr())
-            else
-              for (final fiche in list)
+            else if (demo)
+              for (final fiche in relatedFiches)
                 Padding(
                   padding: const EdgeInsets.only(bottom: DeSpace.sm),
                   child: FicheCard(
                     fiche: fiche,
                     onTap: () => context.go(AppRoutes.fiche(fiche.localId)),
+                  ),
+                )
+            else
+              for (final v in relatedVisites)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: DeSpace.sm),
+                  child: DeCard(
+                    onTap: () => context.push(AppRoutes.visiteEdit(v.localId)),
+                    padding: const EdgeInsets.all(DeSpace.md),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                v.context.affaireTitle ?? v.numeroLocal,
+                                style: text.titleSmall,
+                              ),
+                              Text(
+                                '${v.context.siteCode} · ${v.numeroLocal}',
+                                style: deMono(context),
+                              ),
+                            ],
+                          ),
+                        ),
+                        VisiteStatusPill(v.status),
+                      ],
+                    ),
                   ),
                 ),
           ],
